@@ -168,13 +168,13 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 .section.desk {
   border-radius: 6px; border-width: calc(1.5px / var(--z));
   background-image: linear-gradient(to right, color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--text) 9%, transparent) 1px, transparent 1px);
-  background-size: 50px 50px; background-position: -0.5px -0.5px;
+  background-size: var(--gs, 50px) var(--gs, 50px); background-position: -0.5px -0.5px;
 }
 .section.desk .stitle:empty::before { content: "Стільниця"; }
 .dk-size { position: absolute; right: 0; bottom: 100%; margin-bottom: 10px; font: 600 15px/1.2 var(--f-text); color: var(--muted); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 .dk-x, .dk-y { position: absolute; pointer-events: none; font: 500 10px/1 var(--f-text); color: var(--muted); font-variant-numeric: tabular-nums; }
-.dk-x { left: 0; right: 0; top: 0; height: 12px; background: repeating-linear-gradient(to right, color-mix(in srgb, var(--text) 38%, transparent) 0 1px, transparent 1px 25px) 0 0 / 100% 6px no-repeat; }
-.dk-y { top: 0; bottom: 0; left: 0; width: 12px; background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--text) 38%, transparent) 0 1px, transparent 1px 25px) 0 0 / 6px 100% no-repeat; }
+.dk-x { left: 0; right: 0; top: 0; height: 12px; background: repeating-linear-gradient(to right, color-mix(in srgb, var(--text) 38%, transparent) 0 1px, transparent 1px var(--tk, 25px)) 0 0 / 100% 6px no-repeat; }
+.dk-y { top: 0; bottom: 0; left: 0; width: 12px; background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--text) 38%, transparent) 0 1px, transparent 1px var(--tk, 25px)) 0 0 / 6px 100% no-repeat; }
 .dk-x span { position: absolute; top: 8px; left: var(--p); translate: -50% 0; }
 .dk-y span { position: absolute; left: 8px; top: var(--p); translate: 0 -50%; }
 #ghostSection.desk { border-radius: 6px; }
@@ -269,6 +269,12 @@ body.view-only .cable .cv, body.view-only .cable .cmid { display: none !importan
 #links g.temp .rope { stroke: var(--accent); }
 #links g.dash .rope { stroke-dasharray: 1 8; stroke-width: 3.5px; }
 #links g.thick .rope { stroke-width: 6px; }
+#links g.bus .rope, #links g.bus.dash .rope { stroke-width: var(--sw); }
+.bus-pick { display: flex; align-items: center; gap: 2px; height: 32px; padding: 0 4px 0 8px; border-radius: var(--r-pill); background: var(--chip); color: var(--text); cursor: pointer; transition: box-shadow var(--fast) var(--ease); }
+.bus-pick:focus-within { box-shadow: var(--focus); }
+.bus-pick svg { width: 16px; height: 16px; flex: none; }
+.bus-pick select { border: 0; background: transparent; color: var(--text); font: 600 13px/1 var(--f-text); padding: 6px 4px; outline: none; cursor: pointer; font-variant-numeric: tabular-nums; }
+.bus-pick select option { color: var(--text); background: var(--surface); }
 #links .head { fill: var(--rc); stroke: var(--rc); stroke-width: 1.5px; stroke-linejoin: round; vector-effect: non-scaling-stroke; display: none; }
 #links g.arrow .head { display: inline; }
 #links .rope-hit { fill: none; stroke: transparent; stroke-width: 18px; vector-effect: non-scaling-stroke; pointer-events: stroke; cursor: pointer; }
@@ -279,6 +285,7 @@ body.view-only .cable .cv, body.view-only .cable .cmid { display: none !importan
 #pulses[hidden] { display: none; }
 /* rope names: a pill in the middle of the rope, in the rope's colour */
 #ropeLabels { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+#ropeLabels.far { display: none; }
 .rope-label {
   --rc: var(--rope); position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); box-sizing: border-box;
   max-width: 280px; padding: 5px 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -363,6 +370,18 @@ body.view-only .cable .cv, body.view-only .cable .cmid { display: none !importan
 #boldBtn b { font: 700 17px var(--f-text); }
 /* board switcher and share */
 .board-pill .icon-btn { width: 32px; height: 32px; }
+.up-btn { display: flex; align-items: center; gap: 6px; flex: none; max-width: 13em; height: 32px; padding: 0 12px 0 9px; margin-right: 2px; border: 0; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent); font: 600 13px/1 var(--f-text); cursor: pointer; transition: background-color var(--fast) var(--ease), scale var(--fast) var(--ease-spring); animation: palIn var(--base) var(--ease-em) both; }
+.up-btn:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.up-btn:active { scale: .96; }
+.up-btn:focus-visible { outline: none; box-shadow: var(--focus); }
+.up-btn svg { width: 16px; height: 16px; flex: none; }
+.up-btn span:not(.tip) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.up-btn .tip { display: none; }
+.node .ndive { position: absolute; z-index: 2; right: -9px; top: -9px; width: 26px; height: 26px; padding: 0; border: 2px solid var(--surface); border-radius: 9px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 40%, var(--text) 45%); color: var(--surface); cursor: zoom-in; box-shadow: 0 1px 3px rgba(0,0,0,.18); transition: scale var(--fast) var(--ease-spring); }
+.node .ndive:hover { scale: 1.15; }
+.node .ndive:focus-visible { outline: none; box-shadow: var(--focus); }
+.node .ndive svg { width: 15px; height: 15px; }
+.node .ndive[hidden] { display: none; }
 .board-pill .icon-btn svg { width: 18px; height: 18px; }
 /* «Мої дошки»: a gallery of board cards on the same frosted glass as the toolbar */
 .panel.gallery { position: fixed; top: calc(64px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); width: 664px; max-width: calc(100vw - 24px); max-height: calc(100vh - 150px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); box-sizing: border-box; z-index: 6; display: flex; flex-direction: column; border-radius: var(--r-xl); box-shadow: var(--shadow-lg); transform-origin: 18px 0; animation: galIn var(--base) var(--ease-em) both; }
@@ -698,6 +717,9 @@ body.view-only .ro-note { display: flex; animation: palIn var(--base) var(--ease
 .palette { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 10px; border-radius: var(--r-pill); z-index: 5; transform-origin: 50% 100%; animation: palIn var(--base) var(--ease-spring) both; }
 @keyframes palIn { from { opacity: 0; transform: translateY(8px) scale(0.9); } }
 .palette.emojis, .palette.nodes { gap: 2px; padding: 6px; }
+.palette.nodes { max-width: calc(100vw - 24px); box-sizing: border-box; overflow-x: auto; scrollbar-width: none; }
+.kit-seg { flex: none; margin: 0 2px 0 0; }
+.kit-seg button { padding: 6px 11px; font-size: 12.5px; }
 .nd-btn { width: 38px; height: 38px; border: 0; padding: 0; border-radius: 12px; cursor: pointer; display: grid; place-items: center; background: transparent; color: var(--text); transition: transform var(--fast) var(--ease-spring), background-color var(--fast) var(--ease); }
 .nd-btn > span { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 55%, var(--surface)); color: color-mix(in srgb, var(--c) 30%, var(--text)); }
 .nd-btn svg { width: 18px; height: 18px; }
@@ -1014,6 +1036,9 @@ select.field.sm { padding-right: 8px; }
 .stepper .step:active { scale: .92; }
 .stepper .step:disabled { opacity: .35; cursor: default; }
 .side-pop .txt-btn { justify-self: start; padding-left: 0; }
+.ay-num { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); cursor: pointer; }
+.ay-num input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+#ayGo { justify-self: stretch; }
 .side-pop .hint { margin: -4px 0 0; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 12px 0; cursor: pointer; }
 .check input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
@@ -1172,6 +1197,7 @@ button, a, .icon-btn { -webkit-tap-highlight-color: transparent; }
 <div class="panel pill board-pill">
   <button class="logo" id="boardsBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="boardMenu" title="Мої дошки"><i aria-hidden="true">◐</i><span>JamBoard</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
   <div class="sep"></div>
+  <button class="up-btn" id="upBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg><span id="upName"></span><span class="tip" id="upTip">Вийти</span></button>
   <input id="title" aria-label="Назва дошки" value="Спринт 48 · планінг">
 </div>
 <div class="panel gallery" id="boardMenu" role="dialog" aria-label="Мої дошки" hidden>
@@ -1251,7 +1277,7 @@ button, a, .icon-btn { -webkit-tap-highlight-color: transparent; }
   <button class="icon-btn" data-tool="link" aria-label="З’єднати картки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.3 8.2c3.5 1.6 1.8 7.4 7.4 8.2"/></svg><span class="tip">З’єднати картки<kbd>L</kbd></span></button>
   <button class="icon-btn" data-tool="section" aria-label="Секція"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 7.5h4"/><rect x="3.5" y="10" width="17" height="10" rx="2.5"/><path d="M3.5 4.5h7"/></svg><span class="tip">Секція<kbd>F</kbd></span></button>
   <button class="icon-btn" data-tool="node" aria-label="Блок схеми"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="8" height="6" rx="1.6"/><ellipse cx="17" cy="16" rx="4" ry="1.6"/><path d="M13 16v3.4c0 .9 1.8 1.6 4 1.6s4-.7 4-1.6V16M7 9.5v3.5a2 2 0 002 2h4"/></svg><span class="tip">Блок схеми: сервіс, база, черга…<kbd>D</kbd></span></button>
-  <button class="icon-btn" data-tool="light" aria-label="Схема світла"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 00-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0012 3z"/><path d="M12.8 6.5l-2 3.2h2.4l-2 3.2"/></svg><span class="tip">Схема світла: пристрої, фільтр, стільниця, кабель<kbd>W</kbd></span></button>
+  <button class="icon-btn" data-tool="light" aria-label="Схеми: світло й чипи"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 00-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0012 3z"/><path d="M12.8 6.5l-2 3.2h2.4l-2 3.2"/></svg><span class="tip">Схеми: світло й чипи CPU / GPU<kbd>W</kbd></span></button>
   <button class="icon-btn" id="mermaidBtn" aria-label="Схема з Mermaid" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7.5L4 12l4 4.5M16 7.5l4 4.5-4 4.5"/><path d="M10.5 12h.01M13.5 12h.01" stroke-width="2.6"/></svg><span class="tip">Схема з тексту Mermaid<kbd>M</kbd></span></button>
   <button class="icon-btn" id="planBtn" aria-label="Шаблони" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v3M16 3v3"/><rect x="6.5" y="12.5" width="6" height="2.6" rx="1.3" fill="currentColor" stroke="none"/><rect x="10.5" y="16" width="7" height="2.6" rx="1.3" fill="currentColor" stroke="none" opacity=".55"/></svg><span class="tip">Шаблони: планінг, ретро, UX, стратегія<kbd>P</kbd></span></button>
   <button class="icon-btn" id="imageBtn" aria-label="Зображення"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-9 8.5"/></svg><span class="tip">Зображення<kbd>Ctrl+V</kbd></span></button>
@@ -1291,6 +1317,12 @@ button, a, .icon-btn { -webkit-tap-highlight-color: transparent; }
   <div class="fl2"><label class="fl"><span class="label">Початок</span><input type="date" class="field sm" id="tlStart"></label><div class="fl"><span class="label">Колонок</span><div class="stepper"><button class="step" id="tlMinus" aria-label="Менше колонок">−</button><b id="tlN" aria-live="polite">4</b><button class="step" id="tlPlus" aria-label="Більше колонок">+</button></div></div></div>
   <div class="fl2" id="tlSprintRow"><label class="fl"><span class="label">Довжина спринту</span><select class="field sm" id="tlLen"><option value="7">1 тиждень</option><option value="14">2 тижні</option><option value="21">3 тижні</option><option value="28">4 тижні</option></select></label><label class="fl"><span class="label">Номер першого</span><input type="number" class="field sm" id="tlK" min="0" max="9999"></label></div>
   <button class="txt-btn" id="tlToday">Почати з поточного тижня</button>
+</div>
+<div class="panel popover side-pop" id="arrayPop" role="dialog" aria-label="Масив блоків" hidden>
+  <div class="tm-head"><span class="label">Масив копій</span><button class="close" id="ayClose" aria-label="Закрити">×</button></div>
+  <div class="fl2"><div class="fl"><span class="label">Колонок</span><div class="stepper"><button class="step" data-k="c" data-d="-1" aria-label="Менше колонок">−</button><b id="ayC" aria-live="polite">4</b><button class="step" data-k="c" data-d="1" aria-label="Більше колонок">+</button></div></div><div class="fl"><span class="label">Рядків</span><div class="stepper"><button class="step" data-k="r" data-d="-1" aria-label="Менше рядків">−</button><b id="ayR" aria-live="polite">2</b><button class="step" data-k="r" data-d="1" aria-label="Більше рядків">+</button></div></div></div>
+  <label class="ay-num"><input type="checkbox" id="ayNum" checked> Нумерувати назви: SM 0, SM 1, …</label>
+  <button class="primary sm" id="ayGo">Створити</button>
 </div>
 <div class="panel popover side-pop" id="taskPop" role="dialog" aria-label="Деталі задачі" hidden>
   <div class="tm-head"><span class="label">Задача</span><button class="close" id="tkClose" aria-label="Закрити">×</button></div>
@@ -1354,6 +1386,8 @@ button, a, .icon-btn { -webkit-tap-highlight-color: transparent; }
     <button class="icon-btn" id="linkNameBtn" aria-label="Назвати зв’язок"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7.5" width="17" height="9" rx="4.5"/><path d="M8 12h8"/></svg><span class="tip">Назвати<kbd>Enter</kbd></span></button>
     <button class="icon-btn" id="linkFlipBtn" aria-label="Змінити напрямок"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h14M14.5 5l3.5 3.5-3.5 3.5M20 15.5H6M9.5 12L6 15.5 9.5 19"/></svg><span class="tip">Змінити напрямок</span></button>
     <button class="icon-btn" id="linkDashBtn" aria-label="Пунктир" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h2.5M10.75 12h2.5M17.5 12H20"/></svg><span class="tip">Пунктир</span></button>
+    <button class="icon-btn" id="linkBothBtn" aria-label="В обидва боки" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M7.5 8.5L4 12l3.5 3.5M16.5 8.5L20 12l-3.5 3.5"/></svg><span class="tip">В обидва боки</span></button>
+    <label class="bus-pick" title="Розрядність шини"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 12h18M14 7l-4 10"/></svg><select id="linkBits" aria-label="Розрядність шини"></select></label>
     <button class="icon-btn" id="linkFlowBtn" aria-label="Рух по мотузці" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 15c4-6 13-6 17 0" opacity=".55"/><circle cx="14.5" cy="10.6" r="2.6" fill="currentColor"/></svg><span class="tip">Рух по мотузці</span></button>
     <div class="sep"></div>
   </div>
@@ -1405,6 +1439,8 @@ button, a, .icon-btn { -webkit-tap-highlight-color: transparent; }
   </div>
   <div class="sep" id="ctxArrSep"></div>
   <button class="icon-btn" id="fitSecBtn" aria-label="Підганяти розмір під картки" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5.5A1.5 1.5 0 015.5 4H9M15 4h3.5A1.5 1.5 0 0120 5.5V9M20 15v3.5a1.5 1.5 0 01-1.5 1.5H15M9 20H5.5A1.5 1.5 0 014 18.5V15"/><rect x="8.5" y="8.5" width="7" height="7" rx="1.2"/></svg><span class="tip">Підганяти розмір під картки</span></button>
+ <button class="icon-btn" id="diveBtn" aria-label="Відкрити всередині"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="12" height="12" rx="2"/><path d="M8.5 20.5h10a2 2 0 002-2v-10"/><path d="M8 11l3.5-3.5M8.5 7.5h3v3"/></svg><span class="tip" id="diveTip">Відкрити всередині</span></button>
+  <button class="icon-btn" id="arrayBtn" aria-label="Масив копій" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" fill="currentColor" fill-opacity=".18"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke-dasharray="2.2 1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke-dasharray="2.2 1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" stroke-dasharray="2.2 1.8"/></svg><span class="tip">Масив копій: 4 × 4 ядра, 16 SM…</span></button>
   <button class="icon-btn" id="wrapBtn" aria-label="Обгорнути в секцію"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="6" width="17" height="14" rx="2.5" stroke-dasharray="3 2.5"/><rect x="8" y="10" width="8" height="6" rx="1.2"/><path d="M3.5 3h6"/></svg><span class="tip">Обгорнути в секцію<kbd>Ctrl+G</kbd></span></button>
   <button class="icon-btn" id="frontBtn" aria-label="На передній план"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="1.5" fill="currentColor" fill-opacity=".18"/><path d="M15 6V5.5A1.5 1.5 0 0013.5 4h-8A1.5 1.5 0 004 5.5v8A1.5 1.5 0 005.5 15H6"/></svg><span class="tip">На передній план</span></button>
   <button class="icon-btn" id="dupBtn" aria-label="Дублювати"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5.5A1.5 1.5 0 0014.5 4h-9A1.5 1.5 0 004 5.5v9A1.5 1.5 0 005.5 16M14 11v6M11 14h6"/></svg><span class="tip">Дублювати<kbd>Ctrl+D</kbd></span></button>
@@ -1516,7 +1552,7 @@ button, a, .icon-btn { -webkit-tap-highlight-color: transparent; }
     <li>Штамп <b>E · утримуйте, щоб більший</b></li>
     <li>Коментар <b>C і клік</b></li>
     <li>Блок схеми: сервіс, база, черга <b>D і клік</b></li>
-    <li>Схема світла: пристрої, фільтр, стільниця в см, кабель <b>W</b></li>
+    <li>Схеми світла й чипів: пристрої, кристал у мм, кабель <b>W</b></li>
     <li>Схема з Mermaid <b>M · або вставте текст</b></li>
     <li>Таймлайн, матриця, ретро <b>P</b></li>
     <li>Перейменувати колонку <b>Подвійний клік на назві</b></li>
@@ -1582,10 +1618,22 @@ button, a, .icon-btn { -webkit-tap-highlight-color: transparent; }
 // <flow> shared by index.html and the MCP server: keep both copies identical
 const Flow = (() => {
   const SHAPES = ['rect', 'round', 'pill', 'circle', 'diamond', 'cyl', 'hex'];
-  const ICONS = ['service', 'db', 'cache', 'queue', 'api', 'user', 'web', 'mobile', 'cloud', 'storage', 'fn', 'lock', 'mail', 'lamp', 'strip', 'psu', 'switch', 'hub', 'plug', 'none'];
+  const ICONS = ['service', 'db', 'cache', 'queue', 'api', 'user', 'web', 'mobile', 'cloud', 'storage', 'fn', 'lock', 'mail', 'lamp', 'strip', 'psu', 'switch', 'hub', 'plug', 'core', 'alu', 'regs', 'sram', 'sched', 'memctl', 'dram', 'noc', 'sm', 'tensor', 'io', 'clk', 'none'];
   // default tint per icon, from the sticky palette
-  const ICON_COLOR = { service: 'ok', db: 'info', cache: 'warn', queue: 'purple', api: 'teal', user: 'pink', web: 'info', mobile: 'pink', cloud: 'gray', storage: 'ok', fn: 'caution', lock: 'warn', mail: 'pink', lamp: 'caution', strip: 'pink', psu: 'gray', switch: 'info', hub: 'purple', plug: 'warn', none: 'gray' };
-  const GUESS = [
+  const ICON_COLOR = { service: 'ok', db: 'info', cache: 'warn', queue: 'purple', api: 'teal', user: 'pink', web: 'info', mobile: 'pink', cloud: 'gray', storage: 'ok', fn: 'caution', lock: 'warn', mail: 'pink', lamp: 'caution', strip: 'pink', psu: 'gray', switch: 'info', hub: 'purple', plug: 'warn', core: 'info', alu: 'warn', regs: 'purple', sram: 'ok', sched: 'teal', memctl: 'caution', dram: 'gray', noc: 'pink', sm: 'info', tensor: 'purple', io: 'teal', clk: 'caution', none: 'gray' };
+  const GUESS = [ // chip blocks first: their words are specific and some ("L2 cache", "issue queue") would match the general ones
+    ['sram', /\b(sram|l[0-3]i?d?\$?|l[0-3] ?cache|llc|slc|scratchpad|shared memory)\b|кеш l[0-3]/i],
+    ['dram', /\b(dram|hbm\d*e?|gddr\d*x?|lpddr\d*x?|ddr\d)\b/i],
+    ['memctl', /\b(memory controller|imc|dram controller|hbm controller)\b|контролер пам/i],
+    ['regs', /\b(register file|regfile|registers)\b|регістр/i],
+    ['sched', /\b(scheduler|dispatch\w*|reorder buffer|rob|warp scheduler|issue queue|rename)\b|планувальник|диспетч/i],
+    ['alu', /\b(alu|fpu|simd|avx\d*|neon|agu|int unit|fp unit|fma)\b|алп/i],
+    ['tensor', /\b(tensor\w*|npu|tpu|mma|matrix engine)\b|тензор/i],
+    ['sm', /\b(sm|smx|streaming multiprocessor|compute unit|gpc|cuda cores?|shader\w*|rt cores?)\b/i],
+    ['core', /\b(cpu ?cores?|p-cores?|e-cores?|cores? ?#?\d+|big core|little core)\b|ядр[оа]/i],
+    ['noc', /\b(noc|ring bus|crossbar|interconnect|infinity fabric|mesh router)\b/i],
+    ['io', /\b(pcie\w*|usb ?\d?|nvlink|cxl|serdes|phy|i\/o)\b/i],
+    ['clk', /\b(pll|clock\w*|clk)\b|тактов/i],
     ['db', /\b(db|database|postgres\w*|mysql|maria\w*|sqlite|mongo\w*|dynamo\w*|clickhouse|firestore|supabase|warehouse)\b|баз[аиіу] даних|\bбд\b/i],
     ['cache', /\b(redis|cache|memcached?|valkey)\b|кеш/i],
     ['queue', /\b(queue|kafka|rabbit\w*|sqs|sns|nats|pub\/?sub|event ?bus|broker)\b|черг/i],
@@ -2344,7 +2392,7 @@ const Plan = (() => {
     ]],
   };
   // [key, name, description, group]
-  const GROUPS = [['plan', 'Планування'], ['prio', 'Пріоритети'], ['product', 'Продукт і стратегія'], ['ux', 'UX і дизайн'], ['retro', 'Ретро']];
+  const GROUPS = [['plan', 'Планування'], ['prio', 'Пріоритети'], ['product', 'Продукт і стратегія'], ['ux', 'UX і дизайн'], ['retro', 'Ретро'], ['chip', 'Архітектура чипів']];
   const TEMPLATES = [
     ['sprints', 'Таймлайн спринтів', 'Спринти по 2 тижні з доріжками команд', 'plan'],
     ['weeks', 'Таймлайн тижнів', 'Шість тижнів від поточного', 'plan'],
@@ -2377,7 +2425,11 @@ const Plan = (() => {
     ['brain', 'Мозковий штурм', 'Питання, ідеї, найкращі й перший крок', 'ux'],
     ['kalm', 'Keep / Add / Less / More', 'Ретро про те, що змінити в процесі', 'retro'],
     ['wwa', 'Що вдалось · що покращити', 'Ретро з діями: хто й до коли', 'retro'],
+    ['cpucore', 'Конвеєр ядра CPU', 'Fetch → decode → виконання → retire, кеші L1 і L2', 'chip'],
+    ['soc', 'Багатоядерний SoC', 'Кластери ядер, L3, NoC, GPU, NPU і пам’ять на кристалі в мм', 'chip'],
+    ['gpu', 'GPU', '4 GPC по 4 SM, кеш L2, HBM-стеки й PCIe', 'chip'],
   ];
+  const CHIPS = ['cpucore', 'soc', 'gpu'];
   function template(key, ox, oy, makeId, by, nowMs) {
     const out = [], mk = (o) => { const it = { id: makeId(), by, ...o }; out.push(it); return it; };
     const table = (o, cw, lh) => { const t = { type: 'table', x: ox, y: oy, color: 'gray', ...o }; Object.assign(t, sizeFor({ ...t, w: 0, h: 0 }, cw, lh)); return mk(t); };
@@ -2426,6 +2478,46 @@ const Plan = (() => {
         const x = ox + c * (cw + gx), y = oy + top + r * (ch + gy), w = cs * cw + (cs - 1) * gx, h = rs * ch + (rs - 1) * gy;
         const s = mk({ type: 'section', x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), title: name, color, autofit: false });
         if (tip) hint(tip, s.x + 24, s.y + 24, Math.min(240, s.w - 48), color, { h: 110, sec: s.id });
+      }
+    }
+    else if (CHIPS.includes(key)) { // chip architecture: blocks, buses with their width, a die measured in millimetres
+      const IC = { core: 'info', alu: 'warn', regs: 'purple', sram: 'ok', sched: 'teal', memctl: 'caution', dram: 'gray', noc: 'pink', sm: 'info', tensor: 'purple', io: 'teal', clk: 'caution', none: 'gray' };
+      const blk = (text, icon, x, y, w, h, extra) => mk({ type: 'node', shape: 'rect', icon, text, color: IC[icon] || 'gray', x: ox + x, y: oy + y, w, h, ...extra });
+      const sec = (title, x, y, w, h, color, extra) => mk({ type: 'section', title, color, x: ox + x, y: oy + y, w, h, autofit: false, ...extra });
+      const bus = (a, b, bits, extra) => out.push({ id: makeId(), type: 'link', a: a.id, b: b.id, by, ...(bits ? { bits } : {}), ...extra });
+      const two = { both: true };
+      if (key === 'cpucore') {
+        const W = 190, H = 72, S = 270;
+        mk({ type: 'text', x: ox, y: oy - 120, w: 900, h: 48, ts: 'h1', text: 'Конвеєр ядра CPU' });
+        sec('Front-end', 0, 0, 5 * S + 20, 150, 'info'); sec('Виконання', 0, 260, 6 * S + 20, 150, 'warn'); sec('Пам’ять і завершення', 0, 520, 5 * S + 20, 150, 'ok');
+        const row = (y, list, c0 = 0) => list.map(([t, ic], i) => blk(t, ic, 24 + (i + c0) * S, y + 52, W, H));
+        const [bp, fe, l1i, dec, ren] = row(0, [['Передбачення переходів', 'none'], ['Fetch', 'sched'], ['Кеш L1I · 32 КБ', 'sram'], ['Decode', 'sched'], ['Rename / Dispatch', 'sched']]);
+        const [sc, a0, a1, a2, fpu, agu] = row(260, [['Планувальник', 'sched'], ['ALU 0', 'alu'], ['ALU 1', 'alu'], ['ALU 2', 'alu'], ['FPU / SIMD', 'alu'], ['AGU · load / store', 'alu']]);
+        const [rf, l1d, l2, rob] = row(520, [['Регістровий файл', 'regs'], ['Кеш L1D · 48 КБ', 'sram'], ['Кеш L2 · 2 МБ', 'sram'], ['ROB · retire', 'sched']], 1);
+        bus(bp, fe); bus(l1i, fe, 256); bus(fe, dec, 128); bus(dec, ren); bus(ren, sc); [a0, a1, a2, fpu, agu].forEach((u) => bus(sc, u));
+        bus(rf, sc, 512, two); bus(agu, l1d, 512, two); bus(l1d, l2, 512, two); bus(l2, l1i, 512); bus(a0, rob, 0, { flow: false, dash: true });
+      } else if (key === 'soc') {
+        const P = 40; // px per mm on a die
+        sec('SoC · кристал', 0, 0, 22 * P, 16 * P, 'gray', { desk: true, u: 'mm' });
+        sec('Кластер P-ядер', 24, 64, 400, 236, 'info'); sec('Кластер E-ядер', 456, 64, 400, 236, 'teal');
+        for (let k = 0; k < 8; k++) { const c = k % 4, x = (k < 4 ? 44 : 476) + (c % 2) * 190, y = 108 + Math.floor(c / 2) * 86; blk((k < 4 ? 'P-ядро ' : 'E-ядро ') + (k % 4), 'core', x, y, 170, 70, { color: k < 4 ? 'info' : 'teal' }); }
+        const l3 = blk('Кеш L3 · 16 МБ', 'sram', 24, 324, 832, 60);
+        const noc = blk('Кільцева шина NoC', 'noc', 24, 410, 832, 56);
+        const gpu = blk('GPU · 8 CU', 'sm', 24, 500, 260, 100), npu = blk('NPU · 40 TOPS', 'tensor', 310, 500, 260, 100), mc = blk('Контролер пам’яті', 'memctl', 596, 500, 260, 100);
+        const dram = blk('LPDDR5X · 32 ГБ', 'dram', 22 * P + 90, 500, 220, 100), io = blk('PCIe 4.0 · USB4', 'io', 22 * P + 90, 380, 220, 72), clk = blk('PLL / такт', 'clk', 22 * P + 90, 270, 220, 72);
+        bus(l3, noc, 512, two); bus(noc, gpu, 256, two); bus(noc, npu, 256, two); bus(noc, mc, 256, two); bus(mc, dram, 128, two); bus(noc, io, 64, two); bus(clk, noc, 0, { flow: false, dash: true });
+      } else if (key === 'gpu') {
+        const P = 40;
+        sec('GPU · кристал', 0, 0, 27 * P, 21 * P, 'gray', { desk: true, u: 'mm' });
+        const g0 = [[30, 64], [560, 64], [30, 512], [560, 512]];
+        g0.forEach(([x, y], gi) => {
+          sec('GPC ' + gi, x, y, 490, 300, 'purple');
+          for (let k = 0; k < 4; k++) blk('SM ' + (gi * 4 + k), 'sm', x + 24 + (k % 2) * 228, y + 56 + Math.floor(k / 2) * 120, 210, 100);
+        });
+        const l2 = blk('Кеш L2 · 64 МБ', 'sram', 30, 392, 1020, 72);
+        const hbm = [0, 1, 2, 3].map((k) => blk('HBM3 ' + k, 'dram', k < 2 ? -280 : 27 * P + 70, 140 + (k % 2) * 380, 210, 110));
+        const pcie = blk('PCIe 5.0 x16', 'io', 300, 21 * P + 70, 220, 72), cp = blk('Планувальник GPU', 'sched', 560, 21 * P + 70, 240, 72);
+        hbm.forEach((h) => bus(h, l2, 1024, two)); bus(pcie, cp, 16, two); bus(cp, l2, 512);
       }
     } else throw new Error('Unknown template: ' + key);
     return out;
@@ -2614,9 +2706,21 @@ const Plan = (() => {
     switch: '<rect x="5.5" y="3" width="13" height="18" rx="3"/><rect x="9" y="6.5" width="6" height="11" rx="1.6"/><path d="M9 12h6"/>',
     hub: '<circle cx="12" cy="12" r="2.6"/><path d="M8.3 8.3a5.2 5.2 0 000 7.4M15.7 8.3a5.2 5.2 0 010 7.4M5.5 5.5a9.2 9.2 0 000 13M18.5 5.5a9.2 9.2 0 010 13"/>',
     plug: '<rect x="2.5" y="8.5" width="15" height="7" rx="2.2"/><path d="M6.5 12h.01M10 12h.01M13.5 12h.01" stroke-width="2.6"/><path d="M17.5 12h2a2 2 0 002-2V7.5"/>',
+    core: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3"/>',
+    alu: '<path d="M3.5 4.5h6l2.5 4 2.5-4h6l-4.5 15h-8z"/><path d="M10 13.5h4"/>',
+    regs: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 8h16M4 12h16M4 16h16M10 4v16"/>',
+    sram: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9.7h17M3.5 14.3h17M9.2 5v14M14.8 5v14"/>',
+    sched: '<path d="M4 6h9M4 12h6M4 18h9"/><path d="M16 4.5l4 3-4 3M13 13.5l4 3-4 3"/>',
+    memctl: '<rect x="3.5" y="7" width="11" height="10" rx="2"/><path d="M14.5 10h3v4h-3M17.5 12h3M7 7V4.5M11 7V4.5M7 17v2.5M11 17v2.5"/>',
+    dram: '<rect x="2.5" y="7" width="19" height="9" rx="1.5"/><path d="M5.5 16v3M8.5 16v3M11.5 16v3M14.5 16v3M17.5 16v3"/><rect x="5.5" y="9.5" width="4" height="4" rx=".6"/><rect x="11" y="9.5" width="4" height="4" rx=".6"/>',
+    noc: '<circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/><path d="M6.4 6.4l3.7 3.7M17.6 6.4l-3.7 3.7M6.4 17.6l3.7-3.7M17.6 17.6l-3.7-3.7"/>',
+    sm: '<rect x="3.5" y="3.5" width="17" height="17" rx="2.2"/><path d="M7.5 7.5h2M11 7.5h2M14.5 7.5h2M7.5 11h2M11 11h2M14.5 11h2M7.5 14.5h2M11 14.5h2M14.5 14.5h2" stroke-width="2.4"/>',
+    tensor: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9M8 5.3l8 4.5M16 5.3L8 9.8" opacity=".75"/>',
+    io: '<path d="M4 12h6M14 12h6M10 8v8M14 8v8"/><path d="M7 9l-3 3 3 3M17 9l3 3-3 3"/>',
+    clk: '<circle cx="12" cy="12" r="8.5"/><path d="M7.5 13.5h2.2v-4h2.4v4h2.4v-4h2"/>',
     none: '<path d="M6 6l12 12" opacity=".5"/><rect x="4" y="4" width="16" height="16" rx="3" opacity=".5"/>',
   };
-  const ICON_NAMES = { service: 'Сервіс', db: 'База даних', cache: 'Кеш', queue: 'Черга', api: 'API / шлюз', user: 'Користувач', web: 'Вебклієнт', mobile: 'Мобільний', cloud: 'Хмара', storage: 'Сховище', fn: 'Функція', lock: 'Авторизація', mail: 'Сповіщення', lamp: 'Світильник', strip: 'LED-стрічка', psu: 'Блок живлення', switch: 'Вимикач', hub: 'Контролер', plug: 'Мережевий фільтр', none: 'Без іконки' };
+  const ICON_NAMES = { service: 'Сервіс', db: 'База даних', cache: 'Кеш', queue: 'Черга', api: 'API / шлюз', user: 'Користувач', web: 'Вебклієнт', mobile: 'Мобільний', cloud: 'Хмара', storage: 'Сховище', fn: 'Функція', lock: 'Авторизація', mail: 'Сповіщення', lamp: 'Світильник', strip: 'LED-стрічка', psu: 'Блок живлення', switch: 'Вимикач', hub: 'Контролер', plug: 'Мережевий фільтр', core: 'Ядро CPU', alu: 'ALU / FPU', regs: 'Регістровий файл', sram: 'Кеш L2', sched: 'Планувальник', memctl: 'Контролер пам’яті', dram: 'DRAM / HBM', noc: 'Роутер NoC', sm: 'SM (GPU)', tensor: 'Тензорний блок', io: 'PCIe / IO', clk: 'PLL / такт', none: 'Без іконки' };
   const SHAPE_NAMES = { rect: 'Прямокутник', round: 'Заокруглений', pill: 'Капсула', circle: 'Коло', diamond: 'Рішення (ромб)', cyl: 'Циліндр (база)', hex: 'Шестикутник' };
   const iconSvg = (k) => (ICON_SVG[k] && k !== 'none' ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_SVG[k]}</svg>` : '');
   // node presets on the toolbar palette: [icon, shape, w, h, label]
@@ -2631,7 +2735,18 @@ const Plan = (() => {
   const LIGHT_ICONS = ['lamp', 'strip', 'psu', 'switch', 'hub', 'plug'];
   const LIGHT_PRESETS = [['lamp', 'round'], ['strip', 'pill'], ['psu', 'rect'], ['switch', 'rect'], ['hub', 'round'], ['plug', 'rect'], ['desk'], ['cable']];
   const LIGHT_LABEL = { desk: 'Стільниця в сантиметрах: потягніть, щоб задати розмір', cable: 'Кабель: клацайте точки, подвійний клік або Enter завершує' };
-  let lightPreset = clamp(parseInt(store.get('jamboard:light') || '0', 10) || 0, 0, LIGHT_PRESETS.length - 1);
+  // the same palette also holds the chip kit: CPU / GPU blocks and a die measured in millimetres
+  const CHIP_PRESETS = [['core', 'rect'], ['alu', 'hex'], ['regs', 'rect'], ['sram', 'rect'], ['sched', 'rect'], ['memctl', 'rect'], ['dram', 'rect'], ['noc', 'circle'], ['sm', 'rect'], ['tensor', 'rect'], ['io', 'pill'], ['clk', 'circle'], ['die']];
+  const KITS = { light: LIGHT_PRESETS, chip: CHIP_PRESETS };
+  let kit = store.get('jamboard:kit') === 'chip' ? 'chip' : 'light';
+  const kitPos = { light: clamp(parseInt(store.get('jamboard:light') || '0', 10) || 0, 0, LIGHT_PRESETS.length - 1), chip: clamp(parseInt(store.get('jamboard:chip') || '0', 10) || 0, 0, CHIP_PRESETS.length - 1) };
+  const curPreset = () => KITS[kit][kitPos[kit]];
+  LIGHT_LABEL.die = 'Кристал у міліметрах: потягніть, щоб задати розмір';
+  // a desk is measured in whole centimetres, a die in tenths of a millimetre
+  const UNITS = { cm: { px: PXCM, name: 'см', step: 10, big: 400, bigStep: 50, min: 20, snap: PXCM, dec: 0, grid: 50, tick: 25 }, mm: { px: 40, name: 'мм', step: 1, big: 40, bigStep: 5, min: 1, snap: 4, dec: 1, grid: 40, tick: 20 } };
+  const unitOf = (sec) => UNITS[sec && sec.u === 'mm' ? 'mm' : 'cm'];
+  const fmtNum = (v, dec) => (dec ? (Math.round(v * 10) / 10).toString() : String(Math.round(v))).replace('.', ',');
+  const uOf = (px, U) => (U.dec ? Math.round((px / U.px) * 10) / 10 : Math.round(px / U.px));
   const CABLE_KINDS = { ac: 'Силовий 230 В', dc: 'Низьковольтний / сигнальний' };
   const OVERLOAD_W = 3500; // a typical 16 A strip on 230 V
   const cmOf = (px) => Math.round(px / PXCM);
@@ -2803,6 +2918,8 @@ const Plan = (() => {
       if (typeof o.label !== 'string' || !o.label.trim()) delete o.label; else o.label = o.label.slice(0, 60);
       if (!ROPE_COLORS.includes(o.color)) delete o.color;
       if (o.dash !== true) delete o.dash; if (o.thick !== true) delete o.thick;
+      if (o.bits != null) { const n = Math.round(+o.bits); if (n >= 1 && n <= 65536) o.bits = n; else delete o.bits; }
+      if (o.both !== true) delete o.both;
     }
     if (o.type === 'node') {
       if (!Flow.SHAPES.includes(o.shape)) o.shape = 'rect';
@@ -2812,8 +2929,10 @@ const Plan = (() => {
       delete o.html;
       if (o.sock != null) { const n = Math.round(+o.sock); if (n >= 1 && n <= 24) o.sock = n; else delete o.sock; }
       if (o.watt != null) { const n = Math.round(+o.watt); if (n > 0 && n <= 100000) o.watt = n; else delete o.watt; }
+      if (typeof o.inner !== 'string' || !/^[A-Za-z0-9_-]{6,64}$/.test(o.inner)) delete o.inner;
     }
     if (o.type === 'section' && o.desk !== true) delete o.desk;
+    if (o.type === 'section' && o.u !== 'mm') delete o.u;
     if (o.type === 'cable') {
       const pts = (Array.isArray(o.pts) ? o.pts : []).slice(0, 400).filter((p) => Array.isArray(p) && isFinite(+p[0]) && isFinite(+p[1])).map((p) => [Math.round(+p[0]), Math.round(+p[1])]);
       o.pts = pts.length >= 2 ? pts : [[0, 0], [Math.max(10, Math.round(+o.w) || 100), 0]];
@@ -2945,7 +3064,51 @@ const Plan = (() => {
   const isDemo = (id = boardId) => !!id && id === demoId();
   // The demo, and any board whose meta has ro: true (set only from SQL / the MCP), can be looked at but not changed.
   const viewOnly = (id = boardId) => isDemo(id) || !!(boards.get(id) && boards.get(id).ro);
+  // <dive> a block can hold its own inner diagram: a board of its own, opened in place ("занурення").
+  // The block keeps the board id in `inner`; that board's meta keeps `up` = { b: parent board, id: block, t: parent title }.
+  const upOf = (m) => { const u = m && m.up; return u && typeof u === 'object' && validBoard(u.b) && typeof u.id === 'string' && u.id.length <= 64 ? { b: u.b, id: u.id, t: typeof u.t === 'string' ? u.t.slice(0, 120) : '' } : undefined; };
+  let diveFocus = null; // { board, id }: after a board opens, fly to this block
+  function diveInto(node) {
+    if (!node || !isNode(node)) return;
+    let id = node.inner;
+    if (!id || !boardOk(id)) {
+      if (viewOnly()) return;
+      id = privateLinks ? newBoardId() : 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const parentT = titleOf(boardId), name = (node.text || ICON_NAMES[node.icon] || 'Блок').trim().split('\n')[0].slice(0, 60);
+      const meta = { title: (name + ' · всередині').slice(0, 120), at: Date.now(), by: me.name, up: { b: boardId, id: node.id, t: parentT.slice(0, 120) } };
+      boards.set(id, meta);
+      if (mode === 'shared') db.doc('boards/' + id).set(meta).catch(dbError);
+      if (mode !== 'shared' || privateLinks) saveLocalBoards();
+      const before = snapIds([node.id]); node.inner = id; commit(before); render(node);
+      toast('Внутрішня схема «' + name + '» створена. Повернутися можна кнопкою вгорі ліворуч');
+    } else if (!boards.has(id)) { boards.set(id, { at: Date.now(), up: { b: boardId, id: node.id, t: titleOf(boardId) } }); if (mode !== 'shared' || privateLinks) saveLocalBoards(); }
+    const g = geom(node), z = clamp(view.z * 3, 1.2, 4);
+    flyTo({ z, x: innerWidth / 2 - (g.x + g.w / 2) * z, y: innerHeight / 2 - (g.y + g.h / 2) * z }, 300);
+    setTimeout(() => openBoard(id), reduceMotion ? 0 : 240);
+  }
+  function goUp() {
+    const u = upOf(boards.get(boardId)); if (!u || !boardOk(u.b)) return;
+    if (!boards.has(u.b)) { boards.set(u.b, { title: u.t, at: Date.now() }); if (mode !== 'shared' || privateLinks) saveLocalBoards(); }
+    diveFocus = { board: u.b, id: u.id, t: performance.now() };
+    openBoard(u.b);
+  }
+  function diveLanded() { // called after a board's items arrive: show the block we came out of
+    if (!diveFocus || diveFocus.board !== boardId) return;
+    const it = items.get(diveFocus.id);
+    if (!it) { if (performance.now() - diveFocus.t > 6000) diveFocus = null; return; }
+    diveFocus = null;
+    const g = geom(it), z = clamp(Math.min((innerWidth * 0.3) / g.w, (innerHeight * 0.3) / g.h), 0.4, 1.6);
+    flyTo({ z, x: innerWidth / 2 - (g.x + g.w / 2) * z, y: innerHeight / 2 - (g.y + g.h / 2) * z }, 380);
+    setSel([it.id]);
+  }
+  function showUp() {
+    const u = upOf(boards.get(boardId)), b = $('#upBtn');
+    b.hidden = !u;
+    if (u) { const t = u.t || titleOf(u.b); setText($('#upName'), t); b.setAttribute('aria-label', 'Вийти до «' + t + '»'); $('#upTip').textContent = 'Вийти до «' + t + '»'; }
+  }
+  $('#upBtn').addEventListener('click', goUp);
   function showTitle() {
+    showUp();
     const t = $('#title'), demo = isDemo();
     t.readOnly = demo; t.title = demo ? 'Демо-дошку бачать усі, її назва не змінюється' : '';
     const ro = viewOnly(); t.readOnly = ro; if (ro) t.title = 'Дошка лише для перегляду';
@@ -3017,6 +3180,7 @@ const Plan = (() => {
     world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.z})`;
     if (view.z !== paintedZ) { // zoom-dependent work only when the zoom changed, not on every pan frame
       paintedZ = view.z; zoomCss.textContent = Z_USERS + ' { --z: ' + view.z + '; }';
+      const far = view.z < 0.3, rl = document.getElementById('ropeLabels'); if (rl && rl.classList.contains('far') !== far) rl.classList.toggle('far', far); // rope names are unreadable this far out: thousands of pills cost raster on every pan
       let step = 24; while (step * view.z < 12) step *= 4;
       const g = step * view.z;
       if (g !== gridCell || !gridEl.style.backgroundSize) { gridCell = g; gridEl.style.backgroundSize = `${g}px ${g}px`; }
@@ -3234,7 +3398,8 @@ const Plan = (() => {
     } else if (it.type === 'cable') {
       d.innerHTML = '<svg class="cb" aria-hidden="true"><path class="cb-halo"/><path class="cb-line"/><path class="cb-hit"/><circle class="cb-end" r="4"/><circle class="cb-end" r="4"/></svg><span class="cb-len"></span><div class="cb-pts"></div>';
     } else if (it.type === 'node') {
-      d.innerHTML = '<div class="txt"></div><span class="nico"></span><svg class="nbg" aria-hidden="true"></svg><span class="nw"></span><div class="nsock"></div><div class="handle" title="Змінити розмір"></div>';
+      d.innerHTML = '<div class="txt"></div><span class="nico"></span><svg class="nbg" aria-hidden="true"></svg><span class="nw"></span><div class="nsock"></div><button class="ndive" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="12" height="12" rx="2"/><path d="M8.5 20.5h10a2 2 0 002-2v-10"/><path d="M8 11l3.5-3.5M8.5 7.5h3v3"/></svg></button><div class="handle" title="Змінити розмір"></div>';
+      d.querySelector('.ndive').addEventListener('click', (e) => { e.stopPropagation(); diveInto(items.get(id)); });
       const t = d.firstChild;
       t.addEventListener('input', () => liveText(id));
       t.addEventListener('blur', () => { if (editingId === id) finishEdit(); });
@@ -3392,6 +3557,7 @@ const Plan = (() => {
     t.style.fontSize = (it.text || '').length > 60 || h < 60 ? '13px' : '';
     if (d.title) d.title = '';
     const nw = d.querySelector('.nw'); if (nw) setText(nw, it.watt && !isPlug(it) ? it.watt + ' Вт' : '');
+    const dv = d.querySelector('.ndive'); if (dv && dv.hidden === !!it.inner) { dv.hidden = !it.inner; if (it.inner) { const t = 'Відкрити всередині: ' + (it.text || 'блок'); dv.setAttribute('aria-label', t); dv.title = t; } }
     const plug = isPlug(it); d.classList.toggle('plug', plug);
     if (plug) { if (!plugEls.has(it.id)) { plugEls.add(it.id); d._sock = ''; } schedule('links'); } else if (plugEls.has(it.id)) { plugEls.delete(it.id); const r = d.querySelector('.nsock'); if (r) r.innerHTML = ''; }
   }
@@ -3399,11 +3565,12 @@ const Plan = (() => {
     const on = !!it.desk; d._desk = on; d.classList.toggle('desk', on);
     if (!on) { d.querySelectorAll('.dk-x, .dk-y, .dk-size').forEach((e) => e.remove()); d._dkKey = ''; return; }
     if (!d.querySelector('.dk-size')) d.insertAdjacentHTML('beforeend', '<div class="dk-size"></div><div class="dk-x" aria-hidden="true"></div><div class="dk-y" aria-hidden="true"></div>');
-    const W = cmOf(g.w), H = cmOf(g.h), key = W + 'x' + H;
+    const U = unitOf(it), W = uOf(g.w, U), H = uOf(g.h, U), key = U.name + W + 'x' + H;
     if (d._dkKey === key) return; d._dkKey = key;
-    setText(d.querySelector('.dk-size'), `${W} × ${H} см`);
-    const step = Math.max(W, H) > 400 ? 50 : 10;
-    const ticks = (n) => { let h = ''; for (let c = step; c < n; c += step) h += `<span style="--p:${c * PXCM}px">${c}</span>`; return h; };
+    setVar(d, '--gs', U.grid + 'px'); setVar(d, '--tk', U.tick + 'px');
+    setText(d.querySelector('.dk-size'), `${fmtNum(W, U.dec)} × ${fmtNum(H, U.dec)} ${U.name}` + (U.dec ? ` · ${fmtNum(W * H, 0)} ${U.name}²` : ''));
+    const step = Math.max(W, H) > U.big ? U.bigStep : U.step;
+    const ticks = (n) => { let h = ''; for (let c = step; c < n; c += step) h += `<span style="--p:${c * U.px}px">${c}</span>`; return h; };
     d.querySelector('.dk-x').innerHTML = ticks(W); d.querySelector('.dk-y').innerHTML = ticks(H);
   }
   function renderCable(d, it) {
@@ -3724,12 +3891,12 @@ const Plan = (() => {
     list.filter(isDesk).forEach((dk) => Object.entries(regroup(dk, true)).forEach(([k, v]) => { if (!(k in before)) before[k] = v; }));
     commit(before); renderAll();
   }
-  function elecNum(label, value, unit, min, max, onSet) {
+  function elecNum(label, value, unit, min, max, onSet, dec) {
     const wrap = document.createElement('label'); wrap.className = 'el-field';
-    const inp = document.createElement('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = min; inp.max = max; inp.step = 1; inp.className = 'el-num';
+    const inp = document.createElement('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = min; inp.max = max; inp.step = dec ? 0.1 : 1; inp.className = 'el-num';
     inp.value = value == null ? '' : String(value); inp.setAttribute('aria-label', label); inp.placeholder = '0';
     const u = document.createElement('span'); u.textContent = unit; u.setAttribute('aria-hidden', 'true');
-    inp.addEventListener('change', () => { const n = Math.round(+inp.value); if (inp.value === '' || !isFinite(n)) onSet(null); else onSet(clamp(n, min, max)); });
+    inp.addEventListener('change', () => { const n = dec ? Math.round(+String(inp.value).replace(',', '.') * 10) / 10 : Math.round(+inp.value); if (inp.value === '' || !isFinite(n)) onSet(null); else onSet(clamp(n, min, max)); });
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
     wrap.append(inp, u); return wrap;
   }
@@ -3754,10 +3921,12 @@ const Plan = (() => {
     } else if (kind === 'dev') {
       box.append(elecText('Потужність'), elecNum('Потужність, Вт', one.watt, 'Вт', 0, 100000, (v) => elecEdit([one], (i) => { if (v) i.watt = v; else delete i.watt; })));
     } else if (kind === 'desk') {
+      const U = unitOf(one), what = U.dec ? 'кристала' : 'стільниці', mx = U.dec ? 200 : 2000;
       box.append(
-        elecNum('Ширина стільниці, см', cmOf(one.w), 'см', 20, 2000, (v) => elecEdit([one], (i) => { i.w = (v || 20) * PXCM; })),
+        elecNum(`Ширина ${what}, ${U.name}`, uOf(one.w, U), U.name, U.min, mx, (v) => elecEdit([one], (i) => { i.w = Math.round((v || U.min) * U.px); }), U.dec),
         elecText('×'),
-        elecNum('Глибина стільниці, см', cmOf(one.h), 'см', 20, 2000, (v) => elecEdit([one], (i) => { i.h = (v || 20) * PXCM; })));
+        elecNum(`${U.dec ? 'Висота' : 'Глибина'} ${what}, ${U.name}`, uOf(one.h, U), U.name, U.min, mx, (v) => elecEdit([one], (i) => { i.h = Math.round((v || U.min) * U.px); }), U.dec));
+      if (U.dec) box.append(elecText(fmtNum(uOf(one.w, U) * uOf(one.h, U), 0) + ' мм²', 'el-val'));
       const cs = deskCables(one);
       if (cs.length) box.append(elecText('Кабелі ' + fmtLen(cs.reduce((a, c) => a + cableLen(c), 0)), 'el-val'));
     } else {
@@ -3821,6 +3990,10 @@ const Plan = (() => {
     const tinted = sel.filter((i) => i.type === 'sticky' || isSec(i) || isNode(i) || isGrid(i) || isBar(i));
     const arrN = arrUnits().length; $('#ctxArr').hidden = $('#ctxArrSep').hidden = arrN < 2; if (arrN < 2) openArr(false); else if (!$('#arrMenu').hidden) refreshArr();
     $('#wrapBtn').hidden = !sel.some(isCard);
+    const dn = sel.length === 1 && isNode(sel[0]) ? sel[0] : null;
+    $('#diveBtn').hidden = !dn;
+    if (dn) { const t = dn.inner ? 'Відкрити внутрішню схему' : 'Створити внутрішню схему блока'; if ($('#diveTip').textContent !== t) { $('#diveTip').textContent = t; $('#diveBtn').setAttribute('aria-label', t); } }
+    $('#arrayBtn').hidden = !arrayable(); if ($('#arrayBtn').hidden && !$('#arrayPop').hidden) openArrayPop(false);
     const secs = sel.filter(isSec);
     $('#fitSecBtn').hidden = !secs.length;
     $('#fitSecBtn').setAttribute('aria-pressed', secs.length && secs.every((x) => x.autofit !== false) ? 'true' : 'false');
@@ -3878,7 +4051,7 @@ const Plan = (() => {
       });
       menu.appendChild(b);
     });
-    menu.style.gridTemplateColumns = `repeat(${kind === 'shape' ? 4 : 5}, 40px)`;
+    menu.style.gridTemplateColumns = `repeat(${kind === 'shape' ? 4 : keys.length > 25 ? 7 : 5}, 40px)`;
     menu.hidden = false;
     $('#nShapeBtn').setAttribute('aria-expanded', String(kind === 'shape')); $('#nIconBtn').setAttribute('aria-expanded', String(kind === 'icon'));
   }
@@ -3892,6 +4065,10 @@ const Plan = (() => {
     const list = selLinks(); if (!list.length) return;
     const before = snapIds(list.map((l) => l.id)); list.forEach(fn); commit(before); renderAll();
   }
+  const busWidth = (bits) => Math.round(clamp(2 + Math.log2(bits) * 0.55, 2.5, 8) * 10) / 10;
+  const fmtBits = (n) => (n >= 1024 && n % 1024 === 0 ? n / 1024 + ' Кбіт' : n + ' біт');
+  const linkText = (l) => [l.bits ? fmtBits(l.bits) : '', l.label || ''].filter(Boolean).join(' · ');
+  const BUS_BITS = [0, 1, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192];
   function updateLinkCtx() {
     const links = selLinks();
     if (!links.length || ropeEditId) { ctx.hidden = true; return; }
@@ -3905,6 +4082,10 @@ const Plan = (() => {
     $('#linkNameBtn').hidden = links.length !== 1;
     $('#linkFlowBtn').setAttribute('aria-pressed', links.every((l) => l.flow !== false) ? 'true' : 'false');
     $('#linkDashBtn').setAttribute('aria-pressed', links.every((l) => l.dash) ? 'true' : 'false');
+    $('#linkBothBtn').setAttribute('aria-pressed', links.every((l) => l.both) ? 'true' : 'false');
+    const bsel = $('#linkBits'), b0 = links[0].bits || 0, bv = String(links.every((l) => (l.bits || 0) === b0) ? b0 : '');
+    if (!BUS_BITS.includes(+bv) && bv && !bsel.querySelector(`option[value="${bv}"]`)) { const o = document.createElement('option'); o.value = bv; o.textContent = fmtBits(+bv); bsel.appendChild(o); }
+    if (document.activeElement !== bsel && bsel.value !== bv) bsel.value = bv;
     ctx.hidden = false;
     const pts = links.map((l) => ropes.get(l.id)).filter((r) => r && r.p0).map(ropeMid);
     if (!pts.length) { ctx.hidden = true; return; }
@@ -3927,6 +4108,16 @@ const Plan = (() => {
     const on = selLinks().every((l) => l.flow !== false);
     editLinks((l) => { if (on) l.flow = false; else delete l.flow; });
   });
+  (() => { // bus width: a plain select, so it works with the keyboard and on phones
+    const sel = $('#linkBits');
+    BUS_BITS.forEach((n) => { const o = document.createElement('option'); o.value = n ? String(n) : '0'; o.textContent = n ? fmtBits(n) : 'Без розрядності'; sel.appendChild(o); });
+    const mixed = document.createElement('option'); mixed.value = ''; mixed.textContent = 'Різна'; mixed.disabled = true; mixed.hidden = true; sel.appendChild(mixed);
+    sel.addEventListener('change', () => { const n = +sel.value; if (!isFinite(n)) return; editLinks((l) => { if (n) l.bits = n; else delete l.bits; }); sel.blur(); });
+  })();
+  $('#linkBothBtn').addEventListener('click', () => {
+    const on = selLinks().every((l) => l.both);
+    editLinks((l) => { if (on) delete l.both; else l.both = true; });
+  });
 
   // ---------- tools ----------
   function setTool(t) {
@@ -3934,7 +4125,7 @@ const Plan = (() => {
     tool = t;
     document.querySelectorAll('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tool === t ? 'true' : 'false'));
     ['select', 'hand', 'sticky', 'section', 'stamp', 'comment', 'text', 'link', 'node', 'light'].forEach((n) => vp.classList.toggle('tool-' + n, t === n));
-    vp.classList.toggle('tool-cable', t === 'light' && LIGHT_PRESETS[lightPreset][0] === 'cable');
+    vp.classList.toggle('tool-cable', t === 'light' && curPreset()[0] === 'cable');
     const pal = $('#palette');
     pal.hidden = t !== 'sticky' && t !== 'stamp' && t !== 'node' && t !== 'light';
     pal.classList.toggle('emojis', t === 'stamp'); pal.classList.toggle('nodes', t === 'node' || t === 'light');
@@ -3974,17 +4165,26 @@ const Plan = (() => {
   }
   const DESK_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3 9.5h2M3 13h1.4M3 16.5h2M7 6v1.6M10.5 6v1M14 6v1.6M17.5 6v1"/></svg>';
   const CABLE_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V13a3 3 0 013-3h10a3 3 0 003-3V4"/><circle cx="4" cy="19.5" r="1.4" fill="currentColor"/><circle cx="20" cy="4" r="1.4" fill="currentColor"/></svg>';
+  const DIE_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 8.5h1.6M4 12h1M4 15.5h1.6M8.5 4v1.6M12 4v1M15.5 4v1.6"/><rect x="9" y="9" width="7" height="7" rx="1" stroke-dasharray="2 1.6"/></svg>';
   function buildLightPalette(pal) {
     pal.innerHTML = '';
-    LIGHT_PRESETS.forEach(([icon], i) => {
+    const seg = document.createElement('div'); seg.className = 'seg kit-seg'; seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', 'Набір');
+    [['light', 'Світло'], ['chip', 'Чип']].forEach(([k, t]) => {
+      const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.textContent = t; b.setAttribute('aria-checked', String(kit === k));
+      b.addEventListener('click', () => { if (kit === k) return; kit = k; store.set('jamboard:kit', k); setTool('light'); });
+      seg.appendChild(b);
+    });
+    pal.appendChild(seg);
+    const list = KITS[kit], cut = list.findIndex((p) => p.length === 1);
+    list.forEach(([icon], i) => {
       const b = document.createElement('button');
       b.className = 'nd-btn'; b.style.setProperty('--c', `var(--t-${Flow.ICON_COLOR[icon] || 'gray'})`);
       const label = LIGHT_LABEL[icon] || ICON_NAMES[icon];
       b.setAttribute('aria-label', label); b.title = label;
-      b.setAttribute('aria-pressed', i === lightPreset ? 'true' : 'false');
-      b.innerHTML = '<span>' + (icon === 'desk' ? DESK_ICO : icon === 'cable' ? CABLE_ICO : iconSvg(icon)) + '</span>';
-      b.addEventListener('click', () => { lightPreset = i; store.set('jamboard:light', String(i)); setTool('light'); });
-      if (i === 6) { const r = document.createElement('div'); r.className = 'rule'; pal.appendChild(r); }
+      b.setAttribute('aria-pressed', i === kitPos[kit] ? 'true' : 'false');
+      b.innerHTML = '<span>' + (icon === 'desk' ? DESK_ICO : icon === 'cable' ? CABLE_ICO : icon === 'die' ? DIE_ICO : iconSvg(icon)) + '</span>';
+      b.addEventListener('click', () => { kitPos[kit] = i; store.set('jamboard:' + kit, String(i)); setTool('light'); });
+      if (i === cut || i === 0) { const r = document.createElement('div'); r.className = 'rule'; pal.appendChild(r); }
       pal.appendChild(b);
     });
   }
@@ -4333,7 +4533,7 @@ const Plan = (() => {
       if (e.target.closest('.vdot.mine')) { castVote(itemEl.dataset.id, -1); return; } // take a vote back
       if (e.target.closest('.tk-st')) { cycleStatus(itemEl.dataset.id); return; }
     }
-    if (e.button === 0 && e.target.closest('.bd-peek')) return; // the board card's preview button
+    if (e.button === 0 && e.target.closest('.bd-peek, .ndive')) return; // the board card's preview button, a block's way inside
     if (e.target.closest('.rope-label.editing')) return;
     if (e.button === 2) { if (!editingId && !viewOnly()) showCatcher(e); return; }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -4362,12 +4562,12 @@ const Plan = (() => {
       setSel(e.shiftKey ? [...selected, lid] : [lid]); return;
     }
     if (tool === 'light') { // lighting kit: devices and strips, a desk drawn in centimetres, or a cable laid point by point
-      const kind = LIGHT_PRESETS[lightPreset][0];
+      const kind = curPreset()[0];
       if (kind === 'cable') { action = null; cableClick(e, dbl); return; }
       if (!hit || isBack(hit)) {
         const p = toWorld(e.clientX, e.clientY);
-        if (kind === 'desk') { action = { type: 'draw', desk: true, x: p.x, y: p.y, sx: e.clientX, sy: e.clientY }; return; }
-        pendingEdit = createNodeAt(p, LIGHT_PRESETS[lightPreset]).id; setTool('select'); action = null; return;
+        if (kind === 'desk' || kind === 'die') { action = { type: 'draw', desk: kind === 'die' ? 'mm' : 'cm', x: p.x, y: p.y, sx: e.clientX, sy: e.clientY }; return; }
+        pendingEdit = createNodeAt(p, curPreset()).id; setTool('select'); action = null; return;
       }
     }
     if (hit && isCable(hit)) { // a cable's own points: drag one, drag a midpoint to add a bend, double-click a point to drop it
@@ -4503,8 +4703,9 @@ const Plan = (() => {
         resnap(it, action.offs); action.offs.forEach((o) => render(o.m));
       }
       else if (it.type === 'image') { const ar = action.w / action.h; const w2 = Math.max(40, action.w + dx / view.z); it.w = Math.round(w2); it.h = Math.round(w2 / ar); }
-      else if (isDesk(it)) { // a desk keeps whole centimetres
-        it.w = Math.max(20, Math.round((action.w + dx / view.z) / PXCM)) * PXCM; it.h = Math.max(20, Math.round((action.h + dy / view.z) / PXCM)) * PXCM;
+      else if (isDesk(it)) { // a desk keeps whole centimetres, a die tenths of a millimetre
+        const U = unitOf(it), mn = U.min * U.px;
+        it.w = Math.max(mn, Math.round((action.w + dx / view.z) / U.snap) * U.snap); it.h = Math.max(mn, Math.round((action.h + dy / view.z) / U.snap) * U.snap);
       }
       else {
         const minW = isSec(it) ? 200 : 90, minH = isSec(it) ? 140 : 90;
@@ -4532,7 +4733,7 @@ const Plan = (() => {
     } else if (action.type === 'draw') {
       if (!ghostEl) { ghostEl = document.createElement('div'); ghostEl.id = 'ghostSection'; world.appendChild(ghostEl); }
       let gw = Math.abs(w.x - action.x), gh = Math.abs(w.y - action.y);
-      if (action.desk) { gw = Math.round(gw / PXCM) * PXCM; gh = Math.round(gh / PXCM) * PXCM; ghostEl.dataset.size = `${cmOf(gw)} × ${cmOf(gh)} см`; ghostEl.classList.add('desk'); }
+      if (action.desk) { const U = UNITS[action.desk]; gw = Math.round(gw / U.snap) * U.snap; gh = Math.round(gh / U.snap) * U.snap; ghostEl.dataset.size = `${fmtNum(uOf(gw, U), U.dec)} × ${fmtNum(uOf(gh, U), U.dec)} ${U.name}`; ghostEl.classList.add('desk'); }
       Object.assign(ghostEl.style, { left: (w.x < action.x ? action.x - gw : action.x) + 'px', top: (w.y < action.y ? action.y - gh : action.y) + 'px', width: gw + 'px', height: gh + 'px' });
     } else if (action.type === 'marquee') {
       const x1 = Math.min(action.sx, e.clientX), y1 = Math.min(action.sy, e.clientY);
@@ -4920,11 +5121,12 @@ const Plan = (() => {
       }
       if (action.type === 'draw' && action.desk) {
         const p = lastPointer ? toWorld(lastPointer.x, lastPointer.y) : { x: action.x, y: action.y };
-        let w = Math.round(Math.abs(p.x - action.x) / PXCM) * PXCM, h = Math.round(Math.abs(p.y - action.y) / PXCM) * PXCM;
+        const mm = action.desk === 'mm', U = UNITS[action.desk];
+        let w = Math.round(Math.abs(p.x - action.x) / U.snap) * U.snap, h = Math.round(Math.abs(p.y - action.y) / U.snap) * U.snap;
         let x = p.x < action.x ? action.x - w : action.x, y = p.y < action.y ? action.y - h : action.y;
-        if (w < 20 * PXCM || h < 20 * PXCM) { w = 140 * PXCM; h = 70 * PXCM; x = action.x - w / 2; y = action.y - h / 2; } // a click: a 140 × 70 cm desk
+        if (w < 80 || h < 80) { w = mm ? 20 * U.px : 140 * U.px; h = mm ? 16 * U.px : 70 * U.px; x = action.x - w / 2; y = action.y - h / 2; } // a click: a 140 × 70 cm desk or a 20 × 16 mm die
         if (ghostEl) { ghostEl.remove(); ghostEl = null; }
-        const sec = addSection(x, y, w, h, 'warn', 'Стільниця'); sec.desk = true; sec.autofit = false;
+        const sec = addSection(x, y, w, h, mm ? 'gray' : 'warn', mm ? 'Кристал' : 'Стільниця'); sec.desk = true; sec.autofit = false; if (mm) sec.u = 'mm';
         commit(regroup(sec), [sec.id]); setTool('select'); setSel([sec.id]); renderAll();
       } else if (action.type === 'draw') {
         const p = lastPointer ? toWorld(lastPointer.x, lastPointer.y) : { x: action.x, y: action.y };
@@ -5057,6 +5259,9 @@ const Plan = (() => {
       if (pts) { if (r.pts !== pts) setPts(r, pts); if (fresh) { const g = r.g; g.classList.add('fresh'); setTimeout(() => g.classList.remove('fresh'), 400); } }
       else { r.pts = null; r.p0 = ends[0]; r.p1 = ends[1]; r.t = ropeTarget(ends[0], ends[1], r.taut); }
       r.g.classList.toggle('arrow', r.arrow); r.g.classList.toggle('dep', dep); r.dep = dep; r.g.classList.toggle('dash', !!l.dash); r.g.classList.toggle('thick', !!l.thick);
+      const sw = l.bits ? busWidth(l.bits) + 'px' : ''; // a bus is as thick as it is wide
+      if (r.sw !== sw) { r.sw = sw; r.g.classList.toggle('bus', !!sw); if (sw) r.g.style.setProperty('--sw', sw); else r.g.style.removeProperty('--sw'); }
+      r.both = !!l.both && r.arrow;
       r.g.classList.toggle('sel', selected.has(l.id));
       const hi = dimOn && (focus.has(l.a) || focus.has(l.b));
       r.g.classList.toggle('hi', hi); if (r.lab) r.lab.classList.toggle('hi', hi);
@@ -5100,7 +5305,7 @@ const Plan = (() => {
     const m = 1 - s; return { x: m * m * r.p0.x + 2 * m * s * r.cx + s * s * r.p1.x, y: m * m * r.p0.y + 2 * m * s * r.cy + s * s * r.p1.y }; };
   const ropeMid = (r) => ropeAt(r, 0.5);
   function syncLabel(r, l) {
-    const text = l.label || '';
+    const text = linkText(l);
     if (!text && ropeEditId !== l.id) { if (r.lab) r.lab.hidden = true; return; }
     if (!r.lab) {
       r.lab = document.createElement('div'); r.lab.className = 'rope-label'; r.lab.dataset.link = l.id;
@@ -5171,10 +5376,11 @@ const Plan = (() => {
     if (pulseDrawn) { c.clearRect(0, 0, cw, ch); pulseDrawn = false; }
     c.setTransform(dpr * z, 0, 0, dpr * z, dpr * view.x, dpr * view.y); // draw in board units
     const x1 = -view.x / z - 12, y1 = -view.y / z - 12, x2 = (W - view.x) / z + 12, y2 = (H - view.y) / z + 12;
-    const lw = 1.5 / z;
+    const lw = 1.5 / z, tiny = z < 0.3; // zoomed far out the dots are under 2 px: keep their rhythm, skip the drawing
     let any = false;
     for (const r of ropes.values()) {
       if (!r.flowOn || !r.p0) continue; any = true;
+      if (tiny) { r.ph = ((r.ph || 0) + dt / 1400) % 1.3; continue; }
       const len = r.pts ? r.len : (Math.hypot(r.cx - r.p0.x, r.cy - r.p0.y) + Math.hypot(r.p1.x - r.cx, r.p1.y - r.cy) + Math.hypot(r.p1.x - r.p0.x, r.p1.y - r.p0.y)) / 2;
       r.ph = ((r.ph || 0) + dt / Math.max(1400, len / 0.16)) % 1.3;
       if (r.ph >= 1 || r.dim) continue;
@@ -5203,7 +5409,7 @@ const Plan = (() => {
   }
   function drawRope(r) {
     const f = (n) => n.toFixed(1);
-    if (r.pts && r.drawn === r.pts && r.drawnArrow === r.arrow) return; // a routed wire that has not changed
+    if (r.pts && r.drawn === r.pts && r.drawnArrow === r.arrow && r.drawnBoth === r.both) return; // a routed wire that has not changed
     let d, tip = r.p1, from = { x: r.cx, y: r.cy };
     if (r.pts) {
       const p = r.pts, q = p[p.length - 2]; from = q;
@@ -5211,7 +5417,13 @@ const Plan = (() => {
         const L = Math.hypot(r.p1.x - q.x, r.p1.y - q.y) || 1; tip = { x: r.p1.x + ((q.x - r.p1.x) / L) * 3, y: r.p1.y + ((q.y - r.p1.y) / L) * 3 };
         d = elbowPath(p.slice(0, -1).concat([tip]), f);
       } else d = elbowPath(p, f);
-      r.drawn = r.pts; r.drawnArrow = r.arrow;
+      if (r.both && p.length > 1) { // a two-way bus: a second head at the start
+        if (!r.head2) { r.head2 = document.createElementNS(NS, 'path'); r.head2.setAttribute('class', 'head head2'); r.g.appendChild(r.head2); }
+        const a = p[0], b = p[1], L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (a.x - b.x) / L, uy = (a.y - b.y) / L, t0 = { x: a.x - ux * 3, y: a.y - uy * 3 }, bx = t0.x - ux * 13, by = t0.y - uy * 13;
+        r.head2.setAttribute('d', `M${f(t0.x)},${f(t0.y)}L${f(bx - uy * 6.5)},${f(by + ux * 6.5)}L${f(bx + uy * 6.5)},${f(by - ux * 6.5)}Z`);
+      }
+      if (r.head2) r.head2.style.display = r.both ? 'inline' : 'none';
+      r.drawn = r.pts; r.drawnArrow = r.arrow; r.drawnBoth = r.both;
     } else d = `M${f(r.p0.x)},${f(r.p0.y)} Q${f(r.cx)},${f(r.cy)} ${f(r.p1.x)},${f(r.p1.y)}`;
     r.path.setAttribute('d', d); r.hit.setAttribute('d', d); r.halo.setAttribute('d', d);
     if (r.arrow) { // a small head at the end, along the rope's last tangent
@@ -7342,7 +7554,7 @@ const Plan = (() => {
   const boardsKey = () => (privateLinks ? 'jamboard:myboards' : 'jamboard:boards');
   function saveLocalBoards() { store.set(boardsKey(), JSON.stringify([...boards.entries()].map(([id, b]) => ({ id, ...b })))); mcpSoon(); }
   function loadLocalBoards() {
-    try { (JSON.parse(store.get(boardsKey()) || '[]') || []).forEach((b) => { if (b && boardOk(b.id)) boards.set(b.id, { title: String(b.title || 'Нова дошка').slice(0, 120), at: +b.at || 0, by: typeof b.by === 'string' ? b.by : '', seen: +b.seen || 0 }); }); } catch (e) {}
+    try { (JSON.parse(store.get(boardsKey()) || '[]') || []).forEach((b) => { if (b && boardOk(b.id)) boards.set(b.id, { title: String(b.title || 'Нова дошка').slice(0, 120), at: +b.at || 0, by: typeof b.by === 'string' ? b.by : '', seen: +b.seen || 0, up: upOf(b) }); }); } catch (e) {}
   }
 
   // ---------- settings: a personal link that connects this browser's boards to the visitor's own Claude ----------
@@ -7769,7 +7981,7 @@ const Plan = (() => {
   addEventListener('pointerdown', (e) => { if (!$('#votePop').hidden && !e.target.closest('#votePop, #voteChip, .item')) openVotePop(false); }, true);
 
   // the templates library (P): a preview card for every template, by group, with search; below, the facilitation tools
-  const PLAN_ICONS = { sprints: '🗓️', weeks: '📆', gantt: '📊', roadmap: '🛣️', matrix: '🎯', table: '🔲', sprint: '🏃', ssc: '🚦', msg: '🎭', '4l': '🍀', sail: '⛵', kanban: '🗂️', storymap: '🗺️', okr: '📈', standup: '☕', rice: '🧮', ice: '🧊', moscow: '🏷️', eisen: '⏳', lean: '🚀', bmc: '🏢', swot: '🧭', pros: '⚖️', cjm: '🛤️', empathy: '💗', persona: '👤', crazy8: '✏️', mood: '🎨', brain: '💡', kalm: '🔄', wwa: '🎉' };
+  const PLAN_ICONS = { cpucore: '⚙️', soc: '🧩', gpu: '🎮', sprints: '🗓️', weeks: '📆', gantt: '📊', roadmap: '🛣️', matrix: '🎯', table: '🔲', sprint: '🏃', ssc: '🚦', msg: '🎭', '4l': '🍀', sail: '⛵', kanban: '🗂️', storymap: '🗺️', okr: '📈', standup: '☕', rice: '🧮', ice: '🧊', moscow: '🏷️', eisen: '⏳', lean: '🚀', bmc: '🏢', swot: '🧭', pros: '⚖️', cjm: '🛤️', empathy: '💗', persona: '👤', crazy8: '✏️', mood: '🎨', brain: '💡', kalm: '🔄', wwa: '🎉' };
   function planTile(box, icon, name, desc, fn, edit) {
     const b = document.createElement('button'); b.className = 'pl-tile' + (edit ? ' pl-edit' : '');
     const i = document.createElement('span'); i.className = 'pl-ico'; i.textContent = icon; i.setAttribute('aria-hidden', 'true');
@@ -7818,6 +8030,7 @@ const Plan = (() => {
       if (i.type === 'section') { el('rect', { x: i.x, y: i.y, width: i.w, height: i.h, rx: 18 }, `fill:${mix(T(i.color, 'gray'), 24)};stroke:${mix(T(i.color, 'gray'), 70, 'var(--line)')};stroke-width:${u}`); continue; }
       if (i.type === 'text') { bar(i.x, i.y + 8, Math.min(i.w, (i.text || '').length * 20), 32, .7); continue; }
       if (i.type === 'sticky') { note(i.x, i.y, i.w, i.h, i.color); continue; }
+      if (i.type === 'node') { el('rect', { x: i.x, y: i.y, width: i.w, height: i.h, rx: 12 }, `fill:${mix(T(i.color, 'gray'), 45)};stroke:${mix(T(i.color, 'gray'), 70, 'var(--text)')};stroke-width:${0.8 * u}`); bar(i.x + i.w * 0.12, i.y + i.h * 0.42, i.w * 0.5, Math.max(i.h * 0.16, u), .35); continue; }
       if (i.type === 'bar') { if (i.ms) el('polygon', { points: `${i.x + i.w / 2},${i.y} ${i.x + i.w},${i.y + i.h / 2} ${i.x + i.w / 2},${i.y + i.h} ${i.x},${i.y + i.h / 2}` }, `fill:${T(i.color, 'pink')}`); else { el('rect', { x: i.x, y: i.y, width: i.w, height: i.h, rx: i.h / 2 }, `fill:${mix(T(i.color, 'pink'), 45)}`); el('rect', { x: i.x, y: i.y, width: i.w * (i.pct || 0) / 100, height: i.h, rx: i.h / 2 }, `fill:${T(i.color, 'pink')}`); } continue; }
       if (!isGrid(i)) continue;
       const d = Plan.dims(i), c0 = T(i.color, 'gray'), mx = i.kind === 'matrix', tl = i.type === 'timeline', ln = `stroke:${mix(c0, 45, 'var(--line)')};stroke-width:${0.7 * u}`;
@@ -7905,7 +8118,7 @@ const Plan = (() => {
     ripArmed = performance.now();
     commit({}, made.map((i) => i.id)); setSel(made.filter(isGrid).map((i) => i.id)); renderAll();
     showArea({ x1: b.x1 + dx, y1: b.y1 + dy - 50, x2: b.x2 + dx, y2: b.y2 + dy + 40 });
-    toast('Додано: ' + (TPL_NAMES[key] || 'шаблон') + (key === 'gantt' ? '. Тягніть смугу або її краї, щоб змінити дати' : made.some(isGrid) ? '. Подвійний клік у клітинці додає стікер' : '. Підказки на стікерах можна переписати або видалити'));
+    toast('Додано: ' + (TPL_NAMES[key] || 'шаблон') + (key === 'gantt' ? '. Тягніть смугу або її краї, щоб змінити дати' : made.some(isNode) ? '. Виберіть блок, щоб зробити масив копій або відкрити його внутрішню схему' : made.some(isGrid) ? '. Подвійний клік у клітинці додає стікер' : '. Підказки на стікерах можна переписати або видалити'));
   }
 
   // grid controls in the context bar: one more or one fewer column or lane; cells keep their size, cards their cells
@@ -7956,8 +8169,53 @@ const Plan = (() => {
   $('#tlPlus').addEventListener('click', () => tlOp((g) => { g.n = Math.min(60, g.n + 1); }));
   $('#tlToday').addEventListener('click', () => tlOp((g) => { g.start = Plan.thisMonday(Date.now()); }));
   ['#tlPop', '#taskPop'].forEach((s) => $(s).addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); closeSidePops(); } }));
-  function closeSidePops() { if (!$('#tlPop').hidden) openTlPop(false); if (!$('#taskPop').hidden) openTaskPop(false); }
-  addEventListener('pointerdown', (e) => { if (!e.target.closest('#tlPop, #taskPop, #barPop, #ctx')) closeSidePops(); }, true);
+  function closeSidePops() { if (!$('#tlPop').hidden) openTlPop(false); if (!$('#taskPop').hidden) openTaskPop(false); if (!$('#arrayPop').hidden) openArrayPop(false); }
+  // <array> copies of the selection laid out in a grid: 8 cores, 16 SMs, 4 × 4 tiles; names numbered, ropes inside copied too
+  const ay = { c: 4, r: 2 };
+  const arrayable = () => { const sel = selItems(); return sel.length && sel.length <= 60 && sel.every((i) => isCard(i) && !i.grid && !isBar(i) && !hiddenFor(i)) ? sel : null; };
+  function openArrayPop(open) {
+    const pop = $('#arrayPop'); open = open != null ? open : pop.hidden;
+    pop.hidden = !open; $('#arrayBtn').setAttribute('aria-expanded', String(open));
+    if (open) { openTlPop(false); openTaskPop(false); openBarPop(false); fillArrayPop(); placeSidePop(pop); setTimeout(() => $('#ayGo').focus(), 30); }
+  }
+  function fillArrayPop() {
+    const n = ay.c * ay.r; $('#ayC').textContent = ay.c; $('#ayR').textContent = ay.r;
+    $('#ayGo').textContent = `Створити ${ay.c} × ${ay.r}` + (n > 1 ? ` (+${n - 1})` : '');
+    $('#ayGo').disabled = n < 2;
+    $('#arrayPop').querySelectorAll('.step').forEach((b) => { const v = ay[b.dataset.k] + +b.dataset.d; b.disabled = v < 1 || v > 32 || (b.dataset.d > 0 && (ay.c * ay.r / ay[b.dataset.k]) * v > 256); });
+  }
+  function makeArray(cols, rows, num) {
+    const list = arrayable(); if (!list || cols * rows < 2) return;
+    const b = bbox(list), gap = 24, sx = b.x2 - b.x1 + gap, sy = b.y2 - b.y1 + gap, ids = new Set(list.map((i) => i.id));
+    const ropes = [...items.values()].filter((l) => isLink(l) && ids.has(l.a) && ids.has(l.b));
+    const before = {}, made = []; let z = topZ();
+    const one = list.length === 1 && (isNode(list[0]) || list[0].type === 'sticky' || list[0].type === 'text') ? list[0] : null;
+    const base = one ? (one.text || '').trim() : '', m = base.match(/^(.*?)(\d+)$/s);
+    const stem = m ? m[1] : base ? base + ' ' : '', start = m ? +m[2] : 0, numbered = !!(one && num && base && !one.html);
+    if (numbered && !m) { before[one.id] = { ...clean(one), id: one.id }; one.text = stem + start; }
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      if (!r && !c) continue;
+      const map = new Map();
+      for (const i of list) {
+        const cl = { ...clean(i), id: uid(), x: Math.round(i.x + c * sx), y: Math.round(i.y + r * sy), z: z++, by: me.name };
+        delete cl.hid; delete cl.own; // `inner` stays: identical cores share one inner diagram
+        if (numbered && i === one) cl.text = stem + (start + r * cols + c);
+        map.set(i.id, cl.id); made.push(cl);
+      }
+      for (const l of ropes) made.push({ ...clean(l), id: uid(), a: map.get(l.a), b: map.get(l.b), z: z++, by: me.name });
+    }
+    made.forEach((c) => items.set(c.id, c));
+    commit(before, made.map((c) => c.id)); setSel([...ids, ...made.filter((c) => !isLink(c)).map((c) => c.id)]); renderAll();
+    showArea({ x1: b.x1, y1: b.y1 - 40, x2: b.x1 + cols * sx - gap, y2: b.y1 + rows * sy - gap });
+    toast(`Масив ${cols} × ${rows}: додано ${made.filter((c) => !isLink(c)).length} копій`);
+  }
+  $('#arrayBtn').addEventListener('click', () => openArrayPop());
+  $('#diveBtn').addEventListener('click', () => { const n = selItems().find(isNode); if (n) diveInto(n); });
+  $('#ayClose').addEventListener('click', () => openArrayPop(false));
+  $('#arrayPop').querySelectorAll('.step').forEach((b) => b.addEventListener('click', () => { ay[b.dataset.k] = clamp(ay[b.dataset.k] + +b.dataset.d, 1, 32); fillArrayPop(); }));
+  $('#ayGo').addEventListener('click', () => { openArrayPop(false); makeArray(ay.c, ay.r, $('#ayNum').checked); });
+  $('#arrayPop').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); openArrayPop(false); } });
+  addEventListener('pointerdown', (e) => { if (!e.target.closest('#tlPop, #taskPop, #barPop, #arrayPop, #ctx')) closeSidePops(); }, true);
   // today's line on timelines moves on by itself
   setInterval(() => { items.forEach((i) => { if (i.type === 'timeline') render(i); }); }, 60000);
 
@@ -8216,6 +8474,7 @@ const Plan = (() => {
     if (!restoreView()) fitAll(true);
     renderAll(); world.classList.remove('switching'); coverSoon(false);
     const b = boardId; setTimeout(() => { if (b === boardId) booted = true; }, 300);
+    if (diveFocus) setTimeout(diveLanded, 60);
   }
   function loadLocalBoard() {
     try {
@@ -8253,7 +8512,7 @@ const Plan = (() => {
     if (privateLinks) unsubMeta = db.doc('boards/' + myBoard).onSnapshot((s) => {
       const d = s.exists && s.data(); if (myBoard !== boardId || !d) return;
       const cur = boards.get(myBoard) || {};
-      boards.set(myBoard, { ...cur, title: typeof d.title === 'string' ? d.title.slice(0, 120) : cur.title, at: +d.at || cur.at || Date.now(), by: typeof d.by === 'string' ? d.by : cur.by || '', ro: d.ro === true });
+      boards.set(myBoard, { ...cur, title: typeof d.title === 'string' ? d.title.slice(0, 120) : cur.title, at: +d.at || cur.at || Date.now(), by: typeof d.by === 'string' ? d.by : cur.by || '', ro: d.ro === true, up: upOf(d) || cur.up });
       saveLocalBoards(); showTitle(); if (!$('#boardMenu').hidden) renderBoardMenu();
     }, () => {});
     const unsubList = db.collection(itemsPath()).onSnapshot((snap) => {
