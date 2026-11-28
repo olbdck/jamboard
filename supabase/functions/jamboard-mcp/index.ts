@@ -64,10 +64,22 @@ const save = async (board, list) => { await putDocs(list.map((it) => ({ path: it
 // <flow> shared by index.html and the MCP server: keep both copies identical
 const Flow = (() => {
   const SHAPES = ['rect', 'round', 'pill', 'circle', 'diamond', 'cyl', 'hex'];
-  const ICONS = ['service', 'db', 'cache', 'queue', 'api', 'user', 'web', 'mobile', 'cloud', 'storage', 'fn', 'lock', 'mail', 'lamp', 'strip', 'psu', 'switch', 'hub', 'plug', 'none'];
+  const ICONS = ['service', 'db', 'cache', 'queue', 'api', 'user', 'web', 'mobile', 'cloud', 'storage', 'fn', 'lock', 'mail', 'lamp', 'strip', 'psu', 'switch', 'hub', 'plug', 'core', 'alu', 'regs', 'sram', 'sched', 'memctl', 'dram', 'noc', 'sm', 'tensor', 'io', 'clk', 'none'];
   // default tint per icon, from the sticky palette
-  const ICON_COLOR = { service: 'ok', db: 'info', cache: 'warn', queue: 'purple', api: 'teal', user: 'pink', web: 'info', mobile: 'pink', cloud: 'gray', storage: 'ok', fn: 'caution', lock: 'warn', mail: 'pink', lamp: 'caution', strip: 'pink', psu: 'gray', switch: 'info', hub: 'purple', plug: 'warn', none: 'gray' };
-  const GUESS = [
+  const ICON_COLOR = { service: 'ok', db: 'info', cache: 'warn', queue: 'purple', api: 'teal', user: 'pink', web: 'info', mobile: 'pink', cloud: 'gray', storage: 'ok', fn: 'caution', lock: 'warn', mail: 'pink', lamp: 'caution', strip: 'pink', psu: 'gray', switch: 'info', hub: 'purple', plug: 'warn', core: 'info', alu: 'warn', regs: 'purple', sram: 'ok', sched: 'teal', memctl: 'caution', dram: 'gray', noc: 'pink', sm: 'info', tensor: 'purple', io: 'teal', clk: 'caution', none: 'gray' };
+  const GUESS = [ // chip blocks first: their words are specific and some ("L2 cache", "issue queue") would match the general ones
+    ['sram', /\b(sram|l[0-3]i?d?\$?|l[0-3] ?cache|llc|slc|scratchpad|shared memory)\b|кеш l[0-3]/i],
+    ['dram', /\b(dram|hbm\d*e?|gddr\d*x?|lpddr\d*x?|ddr\d)\b/i],
+    ['memctl', /\b(memory controller|imc|dram controller|hbm controller)\b|контролер пам/i],
+    ['regs', /\b(register file|regfile|registers)\b|регістр/i],
+    ['sched', /\b(scheduler|dispatch\w*|reorder buffer|rob|warp scheduler|issue queue|rename)\b|планувальник|диспетч/i],
+    ['alu', /\b(alu|fpu|simd|avx\d*|neon|agu|int unit|fp unit|fma)\b|алп/i],
+    ['tensor', /\b(tensor\w*|npu|tpu|mma|matrix engine)\b|тензор/i],
+    ['sm', /\b(sm|smx|streaming multiprocessor|compute unit|gpc|cuda cores?|shader\w*|rt cores?)\b/i],
+    ['core', /\b(cpu ?cores?|p-cores?|e-cores?|cores? ?#?\d+|big core|little core)\b|ядр[оа]/i],
+    ['noc', /\b(noc|ring bus|crossbar|interconnect|infinity fabric|mesh router)\b/i],
+    ['io', /\b(pcie\w*|usb ?\d?|nvlink|cxl|serdes|phy|i\/o)\b/i],
+    ['clk', /\b(pll|clock\w*|clk)\b|тактов/i],
     ['db', /\b(db|database|postgres\w*|mysql|maria\w*|sqlite|mongo\w*|dynamo\w*|clickhouse|firestore|supabase|warehouse)\b|баз[аиіу] даних|\bбд\b/i],
     ['cache', /\b(redis|cache|memcached?|valkey)\b|кеш/i],
     ['queue', /\b(queue|kafka|rabbit\w*|sqs|sns|nats|pub\/?sub|event ?bus|broker)\b|черг/i],
@@ -596,7 +608,7 @@ const Plan = (() => {
     ]],
   };
   // [key, name, description, group]
-  const GROUPS = [['plan', 'Планування'], ['prio', 'Пріоритети'], ['product', 'Продукт і стратегія'], ['ux', 'UX і дизайн'], ['retro', 'Ретро']];
+  const GROUPS = [['plan', 'Планування'], ['prio', 'Пріоритети'], ['product', 'Продукт і стратегія'], ['ux', 'UX і дизайн'], ['retro', 'Ретро'], ['chip', 'Архітектура чипів']];
   const TEMPLATES = [
     ['sprints', 'Таймлайн спринтів', 'Спринти по 2 тижні з доріжками команд', 'plan'],
     ['weeks', 'Таймлайн тижнів', 'Шість тижнів від поточного', 'plan'],
@@ -629,7 +641,11 @@ const Plan = (() => {
     ['brain', 'Мозковий штурм', 'Питання, ідеї, найкращі й перший крок', 'ux'],
     ['kalm', 'Keep / Add / Less / More', 'Ретро про те, що змінити в процесі', 'retro'],
     ['wwa', 'Що вдалось · що покращити', 'Ретро з діями: хто й до коли', 'retro'],
+    ['cpucore', 'Конвеєр ядра CPU', 'Fetch → decode → виконання → retire, кеші L1 і L2', 'chip'],
+    ['soc', 'Багатоядерний SoC', 'Кластери ядер, L3, NoC, GPU, NPU і пам’ять на кристалі в мм', 'chip'],
+    ['gpu', 'GPU', '4 GPC по 4 SM, кеш L2, HBM-стеки й PCIe', 'chip'],
   ];
+  const CHIPS = ['cpucore', 'soc', 'gpu'];
   function template(key, ox, oy, makeId, by, nowMs) {
     const out = [], mk = (o) => { const it = { id: makeId(), by, ...o }; out.push(it); return it; };
     const table = (o, cw, lh) => { const t = { type: 'table', x: ox, y: oy, color: 'gray', ...o }; Object.assign(t, sizeFor({ ...t, w: 0, h: 0 }, cw, lh)); return mk(t); };
@@ -678,6 +694,46 @@ const Plan = (() => {
         const x = ox + c * (cw + gx), y = oy + top + r * (ch + gy), w = cs * cw + (cs - 1) * gx, h = rs * ch + (rs - 1) * gy;
         const s = mk({ type: 'section', x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), title: name, color, autofit: false });
         if (tip) hint(tip, s.x + 24, s.y + 24, Math.min(240, s.w - 48), color, { h: 110, sec: s.id });
+      }
+    }
+    else if (CHIPS.includes(key)) { // chip architecture: blocks, buses with their width, a die measured in millimetres
+      const IC = { core: 'info', alu: 'warn', regs: 'purple', sram: 'ok', sched: 'teal', memctl: 'caution', dram: 'gray', noc: 'pink', sm: 'info', tensor: 'purple', io: 'teal', clk: 'caution', none: 'gray' };
+      const blk = (text, icon, x, y, w, h, extra) => mk({ type: 'node', shape: 'rect', icon, text, color: IC[icon] || 'gray', x: ox + x, y: oy + y, w, h, ...extra });
+      const sec = (title, x, y, w, h, color, extra) => mk({ type: 'section', title, color, x: ox + x, y: oy + y, w, h, autofit: false, ...extra });
+      const bus = (a, b, bits, extra) => out.push({ id: makeId(), type: 'link', a: a.id, b: b.id, by, ...(bits ? { bits } : {}), ...extra });
+      const two = { both: true };
+      if (key === 'cpucore') {
+        const W = 190, H = 72, S = 270;
+        mk({ type: 'text', x: ox, y: oy - 120, w: 900, h: 48, ts: 'h1', text: 'Конвеєр ядра CPU' });
+        sec('Front-end', 0, 0, 5 * S + 20, 150, 'info'); sec('Виконання', 0, 260, 6 * S + 20, 150, 'warn'); sec('Пам’ять і завершення', 0, 520, 5 * S + 20, 150, 'ok');
+        const row = (y, list, c0 = 0) => list.map(([t, ic], i) => blk(t, ic, 24 + (i + c0) * S, y + 52, W, H));
+        const [bp, fe, l1i, dec, ren] = row(0, [['Передбачення переходів', 'none'], ['Fetch', 'sched'], ['Кеш L1I · 32 КБ', 'sram'], ['Decode', 'sched'], ['Rename / Dispatch', 'sched']]);
+        const [sc, a0, a1, a2, fpu, agu] = row(260, [['Планувальник', 'sched'], ['ALU 0', 'alu'], ['ALU 1', 'alu'], ['ALU 2', 'alu'], ['FPU / SIMD', 'alu'], ['AGU · load / store', 'alu']]);
+        const [rf, l1d, l2, rob] = row(520, [['Регістровий файл', 'regs'], ['Кеш L1D · 48 КБ', 'sram'], ['Кеш L2 · 2 МБ', 'sram'], ['ROB · retire', 'sched']], 1);
+        bus(bp, fe); bus(l1i, fe, 256); bus(fe, dec, 128); bus(dec, ren); bus(ren, sc); [a0, a1, a2, fpu, agu].forEach((u) => bus(sc, u));
+        bus(rf, sc, 512, two); bus(agu, l1d, 512, two); bus(l1d, l2, 512, two); bus(l2, l1i, 512); bus(a0, rob, 0, { flow: false, dash: true });
+      } else if (key === 'soc') {
+        const P = 40; // px per mm on a die
+        sec('SoC · кристал', 0, 0, 22 * P, 16 * P, 'gray', { desk: true, u: 'mm' });
+        sec('Кластер P-ядер', 24, 64, 400, 236, 'info'); sec('Кластер E-ядер', 456, 64, 400, 236, 'teal');
+        for (let k = 0; k < 8; k++) { const c = k % 4, x = (k < 4 ? 44 : 476) + (c % 2) * 190, y = 108 + Math.floor(c / 2) * 86; blk((k < 4 ? 'P-ядро ' : 'E-ядро ') + (k % 4), 'core', x, y, 170, 70, { color: k < 4 ? 'info' : 'teal' }); }
+        const l3 = blk('Кеш L3 · 16 МБ', 'sram', 24, 324, 832, 60);
+        const noc = blk('Кільцева шина NoC', 'noc', 24, 410, 832, 56);
+        const gpu = blk('GPU · 8 CU', 'sm', 24, 500, 260, 100), npu = blk('NPU · 40 TOPS', 'tensor', 310, 500, 260, 100), mc = blk('Контролер пам’яті', 'memctl', 596, 500, 260, 100);
+        const dram = blk('LPDDR5X · 32 ГБ', 'dram', 22 * P + 90, 500, 220, 100), io = blk('PCIe 4.0 · USB4', 'io', 22 * P + 90, 380, 220, 72), clk = blk('PLL / такт', 'clk', 22 * P + 90, 270, 220, 72);
+        bus(l3, noc, 512, two); bus(noc, gpu, 256, two); bus(noc, npu, 256, two); bus(noc, mc, 256, two); bus(mc, dram, 128, two); bus(noc, io, 64, two); bus(clk, noc, 0, { flow: false, dash: true });
+      } else if (key === 'gpu') {
+        const P = 40;
+        sec('GPU · кристал', 0, 0, 27 * P, 21 * P, 'gray', { desk: true, u: 'mm' });
+        const g0 = [[30, 64], [560, 64], [30, 512], [560, 512]];
+        g0.forEach(([x, y], gi) => {
+          sec('GPC ' + gi, x, y, 490, 300, 'purple');
+          for (let k = 0; k < 4; k++) blk('SM ' + (gi * 4 + k), 'sm', x + 24 + (k % 2) * 228, y + 56 + Math.floor(k / 2) * 120, 210, 100);
+        });
+        const l2 = blk('Кеш L2 · 64 МБ', 'sram', 30, 392, 1020, 72);
+        const hbm = [0, 1, 2, 3].map((k) => blk('HBM3 ' + k, 'dram', k < 2 ? -280 : 27 * P + 70, 140 + (k % 2) * 380, 210, 110));
+        const pcie = blk('PCIe 5.0 x16', 'io', 300, 21 * P + 70, 220, 72), cp = blk('Планувальник GPU', 'sched', 560, 21 * P + 70, 240, 72);
+        hbm.forEach((h) => bus(h, l2, 1024, two)); bus(pcie, cp, 16, two); bus(cp, l2, 512);
       }
     } else throw new Error('Unknown template: ' + key);
     return out;
@@ -1013,7 +1069,9 @@ function summary(i, all, retro) {
     o.text = i.text || ''; o.shape = i.shape || 'rect'; o.icon = i.icon || 'none'; if (i.watt) o.watts = i.watt;
     if (i.icon === 'plug') { o.sockets = i.sock || 6; if (all) o.sockets_used = new Set(all.filter((l) => (l.type === 'link' || l.type === 'cable') && (l.a === i.id || l.b === i.id)).map((l) => (l.a === i.id ? l.b : l.a))).size; }
   }
-  if (i.type === 'section' && i.desk) o.desk_cm = [Math.round(i.w / PXCM), Math.round(i.h / PXCM)];
+  if (i.type === 'section' && i.desk) { if (i.u === 'mm') o.die_mm = [Math.round(i.w / 4) / 10, Math.round(i.h / 4) / 10]; else o.desk_cm = [Math.round(i.w / PXCM), Math.round(i.h / PXCM)]; }
+  if (i.type === 'link') { if (i.bits) o.bits = i.bits; if (i.both) o.both = true; }
+  if (i.type === 'node' && i.inner) o.inner_board = i.inner;
   if (i.type === 'cable') {
     let len = 0; const p = i.pts || []; for (let k = 1; k < p.length; k++) len += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]);
     o.length_cm = Math.round(len / PXCM); o.kind = i.kind || 'ac'; o.points = p.map((q) => [i.x + q[0], i.y + q[1]]); if (i.a) o.from = i.a; if (i.b) o.to = i.b; if (i.label) o.label = i.label;
@@ -1125,7 +1183,7 @@ const TOOLS = [
   { name: 'get_board', description: 'Read everything on a board: stickies, text, sections, timelines, tables and 2×2 matrices, task cards, Gantt bars (start, due, progress, after = the bars they wait for), diagram nodes, ropes (links), link cards, stamps, comments, plus the retro state (hidden writing, dot voting with vote counts). Coordinates are board pixels; a sticky is 200×200. A card\'s "section" is the id of the section it belongs to; "grid" and "cell" say which timeline/table cell it sits in.', inputSchema: { type: 'object', properties: { board: boardArg } } },
   {
     name: 'add_items',
-    description: 'Add items to a board in one go. Planning types: timeline (title, unit day|week|sprint|month, start YYYY-MM-DD, columns: a count or a list of names, sprint_days, first_sprint, lanes: team or stream names), table (title, columns, rows; matrix: true with cells: the 4 quadrant names and axes [x, y] makes a 2×2 prioritisation matrix), task (text, status todo|doing|review|done, who, estimate, due YYYY-MM-DD, tags, url: a Jira/Linear/GitHub issue link; GitHub issues fill themselves in), bar (a Gantt task bar on a timeline: text, grid: the timeline, lane, start and due YYYY-MM-DD (or days), progress 0–100, who, milestone, after: bars it depends on; x and width follow the dates). Cards in a table or timeline cell line up in rows, side by side as far as the column is wide. Put any card into a timeline or table cell with grid (ref or id) plus column (1-based number, header name, or a YYYY-MM-DD date on a timeline) and lane/row (number or name); in a matrix, cell can be the quadrant name. Other types: node (a diagram block for flows and architecture: text, shape rect|round|pill|circle|diamond|cyl|hex, icon service|db|cache|queue|api|user|web|mobile|cloud|storage|fn|lock|mail|lamp|strip|psu|switch|hub|plug|none; ropes between two nodes are drawn straight with an arrow; lighting kit: lamp, strip (LED strip), psu, switch, hub (controller), plug = power strip with sockets and used/total count, watts on devices), cable (a hand-laid cable with its length: from/to cards it plugs into, points [[x,y]…] for the bends, kind ac|dc, color; lay it on a section with desk: [width_cm, depth_cm], 5 px = 1 cm), stamp (emoji, on: a card to stamp, size), comment (text: a comment pin, on: a card), sticky (text, color), text (text, style h1|h2|p|s), section (title, color; give other items "section": its ref to put them inside — the section grows to fit), link (a rope from "from" to "to", optional label and color), web (url: a link card with preview; YouTube shows the video thumbnail), image (url: an https picture, e.g. a screenshot or reference found with another tool; w sets its width, the height follows the picture). Leave x/y out to let the board lay items out in a tidy grid (inside their section if given). Use "ref" to name a new item so links and "section" can point at it in the same call; existing ids work too.',
+    description: 'Add items to a board in one go. Planning types: timeline (title, unit day|week|sprint|month, start YYYY-MM-DD, columns: a count or a list of names, sprint_days, first_sprint, lanes: team or stream names), table (title, columns, rows; matrix: true with cells: the 4 quadrant names and axes [x, y] makes a 2×2 prioritisation matrix), task (text, status todo|doing|review|done, who, estimate, due YYYY-MM-DD, tags, url: a Jira/Linear/GitHub issue link; GitHub issues fill themselves in), bar (a Gantt task bar on a timeline: text, grid: the timeline, lane, start and due YYYY-MM-DD (or days), progress 0–100, who, milestone, after: bars it depends on; x and width follow the dates). Cards in a table or timeline cell line up in rows, side by side as far as the column is wide. Put any card into a timeline or table cell with grid (ref or id) plus column (1-based number, header name, or a YYYY-MM-DD date on a timeline) and lane/row (number or name); in a matrix, cell can be the quadrant name. Other types: node (a diagram block for flows and architecture: text, shape rect|round|pill|circle|diamond|cyl|hex, icon service|db|cache|queue|api|user|web|mobile|cloud|storage|fn|lock|mail|lamp|strip|psu|switch|hub|plug|none; ropes between two nodes are drawn straight with an arrow; lighting kit: lamp, strip (LED strip), psu, switch, hub (controller), plug = power strip with sockets and used/total count, watts on devices), cable (a hand-laid cable with its length: from/to cards it plugs into, points [[x,y]…] for the bends, kind ac|dc, color; lay it on a section with desk: [width_cm, depth_cm], 5 px = 1 cm); chip kit (CPU/GPU microarchitecture block diagrams): node icons core, alu, regs, sram (caches), sched, memctl, dram (DRAM/HBM), noc, sm (GPU SM), tensor, io (PCIe…), clk; section die: [w_mm, h_mm] for the die, nested sections for clusters/GPCs; link bits (bus width) and both (two-way); templates cpucore, soc, gpu via add_template, stamp (emoji, on: a card to stamp, size), comment (text: a comment pin, on: a card), sticky (text, color), text (text, style h1|h2|p|s), section (title, color; give other items "section": its ref to put them inside — the section grows to fit), link (a rope from "from" to "to", optional label and color), web (url: a link card with preview; YouTube shows the video thumbnail), image (url: an https picture, e.g. a screenshot or reference found with another tool; w sets its width, the height follows the picture). Leave x/y out to let the board lay items out in a tidy grid (inside their section if given). Use "ref" to name a new item so links and "section" can point at it in the same call; existing ids work too.',
     inputSchema: {
       type: 'object', required: ['items'],
       properties: {
@@ -1136,6 +1194,9 @@ const TOOLS = [
             type: 'object', required: ['type'],
             properties: {
               type: { type: 'string', enum: ['sticky', 'text', 'section', 'link', 'web', 'image', 'stamp', 'comment', 'node', 'timeline', 'table', 'task', 'bar', 'cable'] },
+              die: { type: 'array', items: { type: 'number' }, description: 'Section: make it a chip die in real size [width_mm, height_mm] (40 board px per mm); put cores, caches and other chip nodes inside.' },
+              bits: { type: 'number', description: 'Link: bus width in bits (e.g. 64, 256, 1024); shown on the wire, which gets thicker with the width.' },
+              both: { type: 'boolean', description: 'Link: a two-way bus (arrows at both ends).' },
               desk: { type: 'array', items: { type: 'number' }, description: 'Section: make it a desk/tabletop in real size [width_cm, depth_cm] (5 board px per cm), to lay cables on.' },
               sockets: { type: 'number', description: 'Node with icon plug (power strip): number of sockets (default 6). The strip shows used/total, counting cards tied to it by a cable or rope.' },
               watts: { type: 'number', description: 'Node: power draw in W (a power strip sums the watts of what is plugged in).' },
@@ -1194,7 +1255,7 @@ const TOOLS = [
     inputSchema: { type: 'object', required: ['changes'], properties: { board: boardArg, changes: { type: 'array', minItems: 1, maxItems: 200, items: { type: 'object', required: ['id'], properties: { id: { type: 'string' }, text: { type: 'string' },
       status: { type: 'string', enum: ['todo', 'doing', 'review', 'done'] }, who: { type: 'string' }, progress: { type: 'number' }, milestone: { type: 'boolean' }, days: { type: 'number' }, track: { type: 'number' }, estimate: { type: 'string' }, due: { type: 'string', description: 'YYYY-MM-DD, or "" to clear.' }, tags: { type: 'array', items: { type: 'string' } }, url: { type: 'string', description: 'Task: tracker issue link, or "" to unlink.' },
       unit: { type: 'string', enum: ['day', 'week', 'sprint', 'month'] }, start: { type: 'string' }, columns: { anyOf: [{ type: 'number' }, { type: 'array', items: { type: 'string' } }] }, sprint_days: { type: 'number' }, first_sprint: { type: 'number' }, lanes: { type: 'array', items: { type: 'string' } }, rows: { type: 'array', items: { type: 'string' } }, cells: { type: 'array', items: { type: 'string' } }, axes: { type: 'array', items: { type: 'string' } }, tints: { type: 'array', items: { type: 'string' } }, matrix: { type: 'boolean' },
-      grid: { type: 'string', description: 'Timeline/table id to move the card into, or "" to take it out.' }, column: { anyOf: [{ type: 'number' }, { type: 'string' }] }, lane: { anyOf: [{ type: 'number' }, { type: 'string' }] }, row: { anyOf: [{ type: 'number' }, { type: 'string' }] }, cell: { type: 'string' }, shape: { type: 'string', enum: Flow.SHAPES }, icon: { type: 'string', enum: Flow.ICONS }, sockets: { type: 'number' }, watts: { type: 'number' }, kind: { type: 'string', enum: ['ac', 'dc'] }, arrow: { type: 'boolean' }, dash: { type: 'boolean' }, thick: { type: 'boolean' }, title: { type: 'string' }, color: { type: 'string' }, style: { type: 'string', enum: TEXT_STYLES }, label: { type: 'string' }, section: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } } } } } },
+      grid: { type: 'string', description: 'Timeline/table id to move the card into, or "" to take it out.' }, column: { anyOf: [{ type: 'number' }, { type: 'string' }] }, lane: { anyOf: [{ type: 'number' }, { type: 'string' }] }, row: { anyOf: [{ type: 'number' }, { type: 'string' }] }, cell: { type: 'string' }, shape: { type: 'string', enum: Flow.SHAPES }, icon: { type: 'string', enum: Flow.ICONS }, sockets: { type: 'number' }, watts: { type: 'number' }, bits: { type: 'number' }, both: { type: 'boolean' }, kind: { type: 'string', enum: ['ac', 'dc'] }, arrow: { type: 'boolean' }, dash: { type: 'boolean' }, thick: { type: 'boolean' }, title: { type: 'string' }, color: { type: 'string' }, style: { type: 'string', enum: TEXT_STYLES }, label: { type: 'string' }, section: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } } } } } },
   },
   {
     name: 'add_mermaid',
@@ -1392,6 +1453,11 @@ async function callTool(name, a, scope) {
           if (spec.title == null && spec.text == null) it.title = 'Стільниця';
           if (!spec.color) it.color = 'warn';
           if (spec.x == null || spec.y == null) { const p = slot(it.w, it.h); it.x = p.x; it.y = p.y; }
+        } else if (Array.isArray(spec.die)) { // a chip die in millimetres (40 board px per mm)
+          const mm = (v, d) => Math.max(1, Math.min(200, Number.isFinite(+v) ? +v : d));
+          it.desk = true; it.u = 'mm'; it.autofit = false; it.w = Math.round(mm(spec.die[0], 20) * 40); it.h = Math.round(mm(spec.die[1], 16) * 40);
+          if (spec.title == null && spec.text == null) it.title = 'Кристал';
+          if (spec.x == null || spec.y == null) { const p = slot(it.w, it.h); it.x = p.x; it.y = p.y; }
         }
       } else if (t === 'cable') { // a cable laid point by point; its ends can plug into cards (a power strip counts them)
         const A = spec.from != null ? resolve(spec.from) : null, B = spec.to != null ? resolve(spec.to) : null;
@@ -1441,6 +1507,8 @@ async function callTool(name, a, scope) {
         if (spec.arrow === false) it.flow = false;
         if (spec.dash === true) it.dash = true;
         if (spec.thick === true) it.thick = true;
+        if (num(spec.bits) > 0) it.bits = Math.min(65536, num(spec.bits));
+        if (spec.both === true) it.both = true;
       } else if (t === 'sticky' || t === 'text' || t === 'web' || t === 'image' || t === 'node' || t === 'task') {
         if (t === 'task') {
           it = { id: uid(), type: 'task', w: num(spec.w) ?? 280, h: 120, text: '', status: 'todo' };
@@ -1568,6 +1636,8 @@ async function callTool(name, a, scope) {
       if (c.sockets != null && it.type === 'node' && it.icon === 'plug') it.sock = clampN(c.sockets, 1, 24, it.sock || 6);
       if (c.watts != null && it.type === 'node') { const w = num(c.watts); if (w > 0) it.watt = Math.min(100000, w); else delete it.watt; }
       if (c.kind != null && it.type === 'cable') it.kind = c.kind === 'dc' ? 'dc' : 'ac';
+      if (c.bits != null && it.type === 'link') { const n = num(c.bits); if (n > 0) it.bits = Math.min(65536, n); else delete it.bits; }
+      if (c.both != null && it.type === 'link') { if (c.both === true) it.both = true; else delete it.both; }
       if (c.color != null && it.type === 'cable' && ROPE_COLORS.includes(c.color)) it.color = c.color;
       if (c.label != null && it.type === 'link') { const l = String(c.label).trim().slice(0, 60); if (l) it.label = l; else delete it.label; }
       if (c.style != null && it.type === 'text' && TEXT_STYLES.includes(c.style)) it.ts = c.style;
