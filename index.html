@@ -159,7 +159,26 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 #cursors { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .cursor { position: absolute; left: 0; top: 0; will-change: transform; }
 .cursor svg { width: 18px; height: 18px; display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
-.cursor span { position: absolute; left: 14px; top: 16px; background: var(--pc); color: #fff; font: 600 12px/1 var(--f-text); padding: 5px 9px; border-radius: var(--r-pill); white-space: nowrap; }
+.cursor > span { position: absolute; left: 14px; top: 16px; background: var(--pc); color: #fff; font: 600 12px/1 var(--f-text); padding: 5px 9px; border-radius: var(--r-pill); white-space: nowrap; transition: opacity var(--fast) var(--ease), scale var(--fast) var(--ease); transform-origin: 0 0; }
+/* cursor chat: "/" opens a one-line bubble under your cursor; everyone sees it being typed */
+.say { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }
+.say-b { position: absolute; left: 15px; top: 17px; display: grid; box-sizing: border-box; width: max-content; min-width: 64px; max-width: min(440px, 72vw); padding: 9px 17px 10px 15px; border-radius: 7px 22px 22px 22px; background: var(--pc); color: var(--pf, #fff); font: 500 15px/20px var(--f-text); letter-spacing: -0.01em; box-shadow: 0 8px 22px -8px color-mix(in srgb, var(--pc) 80%, transparent), 0 1px 3px rgba(0, 0, 0, .2); transform-origin: 0 0; overflow: hidden; animation: sayIn var(--base) var(--ease-spring) both; }
+.say.out .say-b { animation: sayOut var(--fast) var(--ease) both; }
+@keyframes sayIn { from { opacity: 0; scale: .55; } to { opacity: 1; scale: 1; } }
+@keyframes sayOut { to { opacity: 0; scale: .8; } }
+.say-n { font: 600 11px/14px var(--f-text); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 1px; }
+.say-l { display: flex; justify-content: flex-end; min-width: 0; overflow: hidden; }
+.say-l span { flex: none; white-space: pre; }
+.say-l span:empty::before { content: "…"; }
+.say-m, .say-b input { grid-area: 1 / 1; min-width: 0; white-space: pre; }
+.say-m { visibility: hidden; overflow: hidden; }
+.say-b input { width: 100%; border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; outline: none; caret-color: currentColor; pointer-events: auto; }
+#sayMe .say-b input:focus-visible { box-shadow: none; }
+.say-b input::placeholder { color: inherit; opacity: .86; }
+.say.me.sent .say-b input { caret-color: transparent; }
+.cursor.saying > span { opacity: 0; scale: .7; }
+#sayMe { position: fixed; }
+@media (prefers-reduced-motion: reduce) { .say-b, .say.out .say-b { animation-duration: 1ms; } }
 
 #marquee { position: fixed; border: 1px solid var(--accent); background: var(--accent-soft); pointer-events: none; border-radius: 4px; }
 #pasteCatcher { position: fixed; width: 48px; height: 48px; opacity: 0; z-index: 4; outline: none; caret-color: transparent; overflow: hidden; color: transparent; }
@@ -177,8 +196,6 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 .dk-y { top: 0; bottom: 0; left: 0; width: 12px; background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--text) 38%, transparent) 0 1px, transparent 1px 25px) 0 0 / 6px 100% no-repeat; }
 .dk-x span { position: absolute; top: 8px; left: var(--p); translate: -50% 0; }
 .dk-y span { position: absolute; left: 8px; top: var(--p); translate: 0 -50%; }
-#ghostSection.desk { border-radius: 6px; }
-#ghostSection.desk::after { content: attr(data-size); position: absolute; right: 0; bottom: 100%; margin-bottom: 8px; padding: 3px 8px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-fg); font: 600 13px/1.2 var(--f-text); white-space: nowrap; transform-origin: 100% 100%; scale: calc(1 / var(--z)); font-variant-numeric: tabular-nums; }
 .item.cable { pointer-events: none; overflow: visible; }
 .item.cable.sel { outline: none; }
 .cable .cb { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
@@ -190,7 +207,7 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 .cable.sel .cb-halo { stroke: color-mix(in srgb, var(--accent) 22%, transparent); }
 .cable .cb-hit { stroke: transparent; stroke-width: 18px; pointer-events: stroke; cursor: move; }
 .cable .cb-end { fill: var(--surface); stroke: var(--cc); stroke-width: 2.5px; }
-.cable.drafting .cb-hit, .cable.drafting .cv, .cable.drafting .cmid, .cable.editpt .cb-hit, .cable.editpt .cv, .cable.editpt .cmid { pointer-events: none; }
+.cable.editpt .cb-hit, .cable.editpt .cv, .cable.editpt .cmid { pointer-events: none; }
 .cable .cb-len {
   position: absolute; left: 0; top: 0; translate: 0 0; pointer-events: none; white-space: nowrap;
   transform: translate(-50%, -50%) scale(calc(1 / max(var(--z), .5))); padding: 2px 7px; border-radius: var(--r-pill);
@@ -206,7 +223,6 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 .cable.sel.solo .cv, .cable.sel.solo .cmid { display: block; }
 .cable .cv:hover, .cable .cmid:hover { scale: 1.3; background: var(--accent); opacity: 1; }
 body.view-only .cable .cv, body.view-only .cable .cmid { display: none !important; }
-#viewport.tool-cable, #viewport.tool-cable .item { cursor: crosshair; }
 .node .nw { position: absolute; z-index: 1; top: 6px; right: 10px; font: 600 11px/1.2 var(--f-text); color: color-mix(in srgb, var(--c) 25%, var(--text)); font-variant-numeric: tabular-nums; pointer-events: none; }
 .node .nw:empty, .node .nsock:empty { display: none; }
 .node .nsock { position: absolute; z-index: 1; left: 12px; right: 12px; bottom: 10px; display: flex; align-items: center; gap: 8px; pointer-events: none; }
@@ -1165,6 +1181,7 @@ button, a, .icon-btn { -webkit-tap-highlight-color: transparent; }
 
 <div id="viewport" aria-label="Дошка"><div id="grid"></div><canvas id="ripple" aria-hidden="true"></canvas><div id="world"></div><canvas id="guides" aria-hidden="true"></canvas></div>
 <div id="cursors"></div>
+<div id="sayMe" class="say me" hidden><div class="say-b"><span class="say-m"></span><input type="text" size="1" maxlength="140" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="Скажіть щось" aria-label="Повідомлення біля курсора: бачать усі на дошці"></div></div>
 <div id="marquee" hidden></div>
 <div id="dropzone" hidden>Відпустіть, щоб додати на дошку</div>
 <div id="empty" hidden><b>Дошка порожня</b><p>Подвійний клік створює стікер, а Ctrl+V (⌘V) вставляє зображення з буфера.</p></div>
@@ -1251,7 +1268,6 @@ button, a, .icon-btn { -webkit-tap-highlight-color: transparent; }
   <button class="icon-btn" data-tool="link" aria-label="З’єднати картки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.3 8.2c3.5 1.6 1.8 7.4 7.4 8.2"/></svg><span class="tip">З’єднати картки<kbd>L</kbd></span></button>
   <button class="icon-btn" data-tool="section" aria-label="Секція"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 7.5h4"/><rect x="3.5" y="10" width="17" height="10" rx="2.5"/><path d="M3.5 4.5h7"/></svg><span class="tip">Секція<kbd>F</kbd></span></button>
   <button class="icon-btn" data-tool="node" aria-label="Блок схеми"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="8" height="6" rx="1.6"/><ellipse cx="17" cy="16" rx="4" ry="1.6"/><path d="M13 16v3.4c0 .9 1.8 1.6 4 1.6s4-.7 4-1.6V16M7 9.5v3.5a2 2 0 002 2h4"/></svg><span class="tip">Блок схеми: сервіс, база, черга…<kbd>D</kbd></span></button>
-  <button class="icon-btn" data-tool="light" aria-label="Схема світла"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 00-3.7 10.7c.7.6 1.2 1.4 1.2 2.3h5c0-.9.5-1.7 1.2-2.3A6 6 0 0012 3z"/><path d="M12.8 6.5l-2 3.2h2.4l-2 3.2"/></svg><span class="tip">Схема світла: пристрої, фільтр, стільниця, кабель<kbd>W</kbd></span></button>
   <button class="icon-btn" id="mermaidBtn" aria-label="Схема з Mermaid" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7.5L4 12l4 4.5M16 7.5l4 4.5-4 4.5"/><path d="M10.5 12h.01M13.5 12h.01" stroke-width="2.6"/></svg><span class="tip">Схема з тексту Mermaid<kbd>M</kbd></span></button>
   <button class="icon-btn" id="planBtn" aria-label="Шаблони" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v3M16 3v3"/><rect x="6.5" y="12.5" width="6" height="2.6" rx="1.3" fill="currentColor" stroke="none"/><rect x="10.5" y="16" width="7" height="2.6" rx="1.3" fill="currentColor" stroke="none" opacity=".55"/></svg><span class="tip">Шаблони: планінг, ретро, UX, стратегія<kbd>P</kbd></span></button>
   <button class="icon-btn" id="imageBtn" aria-label="Зображення"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-9 8.5"/></svg><span class="tip">Зображення<kbd>Ctrl+V</kbd></span></button>
@@ -1515,8 +1531,8 @@ button, a, .icon-btn { -webkit-tap-highlight-color: transparent; }
     <li>Посилання чи YouTube <b>Вставте URL · Ctrl/⌘ + V</b></li>
     <li>Штамп <b>E · утримуйте, щоб більший</b></li>
     <li>Коментар <b>C і клік</b></li>
+    <li>Сказати щось біля курсора <b>/</b></li>
     <li>Блок схеми: сервіс, база, черга <b>D і клік</b></li>
-    <li>Схема світла: пристрої, фільтр, стільниця в см, кабель <b>W</b></li>
     <li>Схема з Mermaid <b>M · або вставте текст</b></li>
     <li>Таймлайн, матриця, ретро <b>P</b></li>
     <li>Перейменувати колонку <b>Подвійний клік на назві</b></li>
@@ -2629,9 +2645,6 @@ const Plan = (() => {
   const isDesk = (i) => !!i && i.type === 'section' && !!i.desk;
   const isPlug = (i) => !!i && i.type === 'node' && i.icon === 'plug';
   const LIGHT_ICONS = ['lamp', 'strip', 'psu', 'switch', 'hub', 'plug'];
-  const LIGHT_PRESETS = [['lamp', 'round'], ['strip', 'pill'], ['psu', 'rect'], ['switch', 'rect'], ['hub', 'round'], ['plug', 'rect'], ['desk'], ['cable']];
-  const LIGHT_LABEL = { desk: 'Стільниця в сантиметрах: потягніть, щоб задати розмір', cable: 'Кабель: клацайте точки, подвійний клік або Enter завершує' };
-  let lightPreset = clamp(parseInt(store.get('jamboard:light') || '0', 10) || 0, 0, LIGHT_PRESETS.length - 1);
   const CABLE_KINDS = { ac: 'Силовий 230 В', dc: 'Низьковольтний / сигнальний' };
   const OVERLOAD_W = 3500; // a typical 16 A strip on 230 V
   const cmOf = (px) => Math.round(px / PXCM);
@@ -2695,8 +2708,6 @@ const Plan = (() => {
       row.title = `Зайнято ${on.size} з ${n} розеток` + (w ? `, навантаження ${w} Вт` : '') + (hot ? ` (більше ${OVERLOAD_W} Вт)` : '');
     }
   }
-  // <light> drawing a cable: each click fixes a point, the last one follows the pointer
-  let cableDraft = null; // { id, abs: [[x, y]…] }
   function snapCable(p, prev, free) {
     let x = Math.round(p.x / PXCM) * PXCM, y = Math.round(p.y / PXCM) * PXCM; // whole centimetres
     if (prev && !free) { // a nearly straight run becomes straight: cable management is mostly right angles
@@ -2710,44 +2721,6 @@ const Plan = (() => {
     const under = document.elementFromPoint(e.clientX, e.clientY), ie = under && under.closest && under.closest('.item');
     const t = ie && items.get(ie.dataset.id);
     return t && isCard(t) ? t : null;
-  }
-  function cableClick(e, dbl) {
-    const w = toWorld(e.clientX, e.clientY), tgt = cableTarget(e);
-    if (!cableDraft) {
-      const p = snapCable(w, null);
-      const it = { id: uid(), type: 'cable', x: p[0], y: p[1], w: 1, h: 1, pts: [[0, 0], [0, 0]], color: 'gray', kind: 'ac', z: topZ(), by: me.name };
-      if (tgt) it.a = tgt.id;
-      cableDraft = { id: it.id, abs: [p, p.slice()] };
-      items.set(it.id, it); active.add(it.id); setCableAbs(it, cableDraft.abs); setSel([]); renderAll();
-      return;
-    }
-    const it = items.get(cableDraft.id); if (!it) { cableDraft = null; return; }
-    const abs = cableDraft.abs, prev = abs[abs.length - 2], p = snapCable(w, prev, e.shiftKey);
-    abs[abs.length - 1] = p;
-    const back = Math.hypot((p[0] - prev[0]) * view.z, (p[1] - prev[1]) * view.z) < 8;
-    if (dbl || back || (tgt && tgt.id !== it.a)) { if (tgt && tgt.id !== it.a) it.b = tgt.id; finishCable(); return; }
-    abs.push(p.slice()); setCableAbs(it, abs); render(it);
-  }
-  function moveDraft(e) {
-    const it = cableDraft && items.get(cableDraft.id); if (!it) return;
-    const abs = cableDraft.abs;
-    abs[abs.length - 1] = snapCable(toWorld(e.clientX, e.clientY), abs[abs.length - 2], e.shiftKey);
-    setCableAbs(it, abs); render(it);
-    const tgt = cableTarget(e); setLinkTarget(tgt && tgt.id !== it.a ? tgt.id : null);
-  }
-  function finishCable(cancel) {
-    const dr = cableDraft; cableDraft = null; setLinkTarget(null);
-    const it = dr && items.get(dr.id); if (!it) return;
-    active.delete(it.id);
-    const abs = dr.abs.filter((p, k, a) => !k || p[0] !== a[k - 1][0] || p[1] !== a[k - 1][1]);
-    if (cancel || abs.length < 2) { items.delete(it.id); renderAll(); return; }
-    setCableAbs(it, abs);
-    commit({}, [it.id]); setSel([it.id]); renderAll();
-  }
-  function popDraftPoint() {
-    const it = cableDraft && items.get(cableDraft.id); if (!it) return;
-    if (cableDraft.abs.length <= 2) { finishCable(true); return; }
-    cableDraft.abs.splice(cableDraft.abs.length - 2, 1); setCableAbs(it, cableDraft.abs); render(it);
   }
   function shapePath(shape, w, h) { // the outline in the node's own pixels; a cylinder also gets its lid
     const f = (n) => Math.round(n * 10) / 10, i = 0.75, W = w - i, Hh = h - i;
@@ -3408,7 +3381,6 @@ const Plan = (() => {
   }
   function renderCable(d, it) {
     setVar(d, '--cc', ROPE_VAR[it.color] || ROPE_VAR.gray); setData(d, 'kind', it.kind || 'ac');
-    d.classList.toggle('drafting', !!cableDraft && cableDraft.id === it.id);
     const pts = it.pts || [], len = cableLen(it);
     const key = JSON.stringify(pts) + (it.label || '');
     if (d._cb === key) return; d._cb = key;
@@ -3930,16 +3902,13 @@ const Plan = (() => {
 
   // ---------- tools ----------
   function setTool(t) {
-    if (cableDraft && t !== 'light') finishCable();
     tool = t;
     document.querySelectorAll('[data-tool]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tool === t ? 'true' : 'false'));
-    ['select', 'hand', 'sticky', 'section', 'stamp', 'comment', 'text', 'link', 'node', 'light'].forEach((n) => vp.classList.toggle('tool-' + n, t === n));
-    vp.classList.toggle('tool-cable', t === 'light' && LIGHT_PRESETS[lightPreset][0] === 'cable');
+    ['select', 'hand', 'sticky', 'section', 'stamp', 'comment', 'text', 'link', 'node'].forEach((n) => vp.classList.toggle('tool-' + n, t === n));
     const pal = $('#palette');
-    pal.hidden = t !== 'sticky' && t !== 'stamp' && t !== 'node' && t !== 'light';
-    pal.classList.toggle('emojis', t === 'stamp'); pal.classList.toggle('nodes', t === 'node' || t === 'light');
+    pal.hidden = t !== 'sticky' && t !== 'stamp' && t !== 'node';
+    pal.classList.toggle('emojis', t === 'stamp'); pal.classList.toggle('nodes', t === 'node');
     if (t === 'node') buildNodePalette(pal);
-    if (t === 'light') buildLightPalette(pal);
     if (t === 'sticky') buildSwatches(pal, (c) => { stickyColor = c; updateStickyDot(); setTool('sticky'); }, (c) => c === stickyColor);
     if (t === 'stamp') buildEmojis(pal);
     if (!pal.hidden) {
@@ -3970,22 +3939,6 @@ const Plan = (() => {
       b.addEventListener('click', () => { nodePreset = i; store.set('jamboard:node', String(i)); setTool('node'); });
       pal.appendChild(b);
       if (i === 12) { const r = document.createElement('div'); r.className = 'rule'; pal.appendChild(r); }
-    });
-  }
-  const DESK_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3 9.5h2M3 13h1.4M3 16.5h2M7 6v1.6M10.5 6v1M14 6v1.6M17.5 6v1"/></svg>';
-  const CABLE_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V13a3 3 0 013-3h10a3 3 0 003-3V4"/><circle cx="4" cy="19.5" r="1.4" fill="currentColor"/><circle cx="20" cy="4" r="1.4" fill="currentColor"/></svg>';
-  function buildLightPalette(pal) {
-    pal.innerHTML = '';
-    LIGHT_PRESETS.forEach(([icon], i) => {
-      const b = document.createElement('button');
-      b.className = 'nd-btn'; b.style.setProperty('--c', `var(--t-${Flow.ICON_COLOR[icon] || 'gray'})`);
-      const label = LIGHT_LABEL[icon] || ICON_NAMES[icon];
-      b.setAttribute('aria-label', label); b.title = label;
-      b.setAttribute('aria-pressed', i === lightPreset ? 'true' : 'false');
-      b.innerHTML = '<span>' + (icon === 'desk' ? DESK_ICO : icon === 'cable' ? CABLE_ICO : iconSvg(icon)) + '</span>';
-      b.addEventListener('click', () => { lightPreset = i; store.set('jamboard:light', String(i)); setTool('light'); });
-      if (i === 6) { const r = document.createElement('div'); r.className = 'rule'; pal.appendChild(r); }
-      pal.appendChild(b);
     });
   }
   function shapeIcon(shape) { // drawn at 3× and scaled down, so corner radii keep their proportions
@@ -4361,15 +4314,6 @@ const Plan = (() => {
       if (dbl) { setSel([lid]); editRopeLabel(lid); return; }
       setSel(e.shiftKey ? [...selected, lid] : [lid]); return;
     }
-    if (tool === 'light') { // lighting kit: devices and strips, a desk drawn in centimetres, or a cable laid point by point
-      const kind = LIGHT_PRESETS[lightPreset][0];
-      if (kind === 'cable') { action = null; cableClick(e, dbl); return; }
-      if (!hit || isBack(hit)) {
-        const p = toWorld(e.clientX, e.clientY);
-        if (kind === 'desk') { action = { type: 'draw', desk: true, x: p.x, y: p.y, sx: e.clientX, sy: e.clientY }; return; }
-        pendingEdit = createNodeAt(p, LIGHT_PRESETS[lightPreset]).id; setTool('select'); action = null; return;
-      }
-    }
     if (hit && isCable(hit)) { // a cable's own points: drag one, drag a midpoint to add a bend, double-click a point to drop it
       const cvEl = e.target.closest('.cv, .cmid'), abs = cableAbs(hit), w = toWorld(e.clientX, e.clientY);
       let k = cvEl ? +cvEl.dataset.i : -1;
@@ -4448,7 +4392,6 @@ const Plan = (() => {
     const w = toWorld(e.clientX, e.clientY);
     sendPresence({ cursor: { x: Math.round(w.x), y: Math.round(w.y) } });
     if (tool === 'stamp') moveStampGhost(w);
-    if (cableDraft) moveDraft(e);
     if (!pointers.has(e.pointerId)) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (!action) return;
@@ -4532,7 +4475,6 @@ const Plan = (() => {
     } else if (action.type === 'draw') {
       if (!ghostEl) { ghostEl = document.createElement('div'); ghostEl.id = 'ghostSection'; world.appendChild(ghostEl); }
       let gw = Math.abs(w.x - action.x), gh = Math.abs(w.y - action.y);
-      if (action.desk) { gw = Math.round(gw / PXCM) * PXCM; gh = Math.round(gh / PXCM) * PXCM; ghostEl.dataset.size = `${cmOf(gw)} × ${cmOf(gh)} см`; ghostEl.classList.add('desk'); }
       Object.assign(ghostEl.style, { left: (w.x < action.x ? action.x - gw : action.x) + 'px', top: (w.y < action.y ? action.y - gh : action.y) + 'px', width: gw + 'px', height: gh + 'px' });
     } else if (action.type === 'marquee') {
       const x1 = Math.min(action.sx, e.clientX), y1 = Math.min(action.sy, e.clientY);
@@ -4918,15 +4860,7 @@ const Plan = (() => {
         }
         if (it) render(it);
       }
-      if (action.type === 'draw' && action.desk) {
-        const p = lastPointer ? toWorld(lastPointer.x, lastPointer.y) : { x: action.x, y: action.y };
-        let w = Math.round(Math.abs(p.x - action.x) / PXCM) * PXCM, h = Math.round(Math.abs(p.y - action.y) / PXCM) * PXCM;
-        let x = p.x < action.x ? action.x - w : action.x, y = p.y < action.y ? action.y - h : action.y;
-        if (w < 20 * PXCM || h < 20 * PXCM) { w = 140 * PXCM; h = 70 * PXCM; x = action.x - w / 2; y = action.y - h / 2; } // a click: a 140 × 70 cm desk
-        if (ghostEl) { ghostEl.remove(); ghostEl = null; }
-        const sec = addSection(x, y, w, h, 'warn', 'Стільниця'); sec.desk = true; sec.autofit = false;
-        commit(regroup(sec), [sec.id]); setTool('select'); setSel([sec.id]); renderAll();
-      } else if (action.type === 'draw') {
+      if (action.type === 'draw') {
         const p = lastPointer ? toWorld(lastPointer.x, lastPointer.y) : { x: action.x, y: action.y };
         let x = Math.min(action.x, p.x), y = Math.min(action.y, p.y), w = Math.abs(p.x - action.x), h = Math.abs(p.y - action.y);
         if (w < 80 || h < 60) { w = 640; h = 420; x = action.x - w / 2; y = action.y - h / 2; }
@@ -4944,7 +4878,7 @@ const Plan = (() => {
   }
   vp.addEventListener('pointerup', endPointer);
   vp.addEventListener('pointercancel', endPointer);
-  vp.addEventListener('pointerleave', () => { if (!action) { lastPointer = null; sendPresence({ cursor: null }); hideStampGhost(); } });
+  vp.addEventListener('pointerleave', () => { if (!action && sayEl.hidden) { lastPointer = null; sendPresence({ cursor: null }); hideStampGhost(); } });
 
   vp.addEventListener('wheel', (e) => {
     e.preventDefault(); stopGlide(); cancelFly();
@@ -6579,11 +6513,37 @@ const Plan = (() => {
       k.tx = +c.x; k.ty = +c.y;
       const col = peerColor(p), name = peerName(p);
       if (k.col !== col) { k.col = col; k.el.style.setProperty('--pc', col); k.el.querySelector('path').setAttribute('fill', col); }
-      if (k.name !== name) { k.name = name; k.el.lastChild.textContent = name; }
+      if (k.name !== name) { k.name = name; k.el.querySelector(':scope > span').textContent = name; }
+      peerSay(k, p, col, name);
     }
     for (const [peer, k] of cursorEls) if (!seen.has(peer)) { k.el.remove(); cursorEls.delete(peer); }
     paintCursors();
     if (!cursorRaf && cursorEls.size) { cursorLast = performance.now(); cursorRaf = requestAnimationFrame(cursorStep); }
+  }
+  // white text on the person's colour, or dark ink when the colour is too light for AA
+  function inkOn(hex) {
+    const ch = (i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const L = 0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5);
+    return 1.05 / (L + 0.05) >= 4.5 ? '#fff' : '#121418';
+  }
+  function peerSay(k, p, col, name) { // someone's cursor chat bubble: built once, text swapped as they type
+    const raw = p.presence && p.presence.say, on = typeof raw === 'string';
+    if (on) {
+      const text = raw.replace(/[\r\n\t]+/g, ' ').slice(0, 140);
+      if (!k.say || k.sayOut) {
+        if (k.say) { clearTimeout(k.sayOut); k.say.remove(); }
+        const b = document.createElement('div'); b.className = 'say';
+        b.innerHTML = '<div class="say-b"><div class="say-n"></div><div class="say-l"><span></span></div></div>';
+        k.el.appendChild(b); k.say = b; k.sayOut = 0; k.sayText = null; k.sayCol = ''; k.sayName = null;
+        k.el.classList.add('saying');
+      }
+      if (k.sayCol !== col) { k.sayCol = col; k.say.style.setProperty('--pf', inkOn(col)); }
+      if (k.sayName !== name) { k.sayName = name; k.say.querySelector('.say-n').textContent = name; }
+      if (k.sayText !== text) { k.sayText = text; k.say.querySelector('.say-l span').textContent = text; }
+    } else if (k.say && !k.sayOut) {
+      const b = k.say; b.classList.add('out'); k.el.classList.remove('saying');
+      k.sayOut = setTimeout(() => { b.remove(); if (k.say === b) { k.say = null; k.sayOut = 0; } }, 170);
+    }
   }
   function paintCursors() { for (const k of cursorEls.values()) k.el.style.transform = `translate3d(${k.x * view.z + view.x - 2}px, ${k.y * view.z + view.y - 2}px, 0)`; }
   function cursorStep(t) {
@@ -6598,6 +6558,56 @@ const Plan = (() => {
     paintCursors();
     cursorRaf = moving ? requestAnimationFrame(cursorStep) : 0;
   }
+  // My own cursor chat: "/" opens it under the pointer, it follows the pointer, every keystroke goes out with presence.
+  // Enter (or a click elsewhere) leaves the message up for a few seconds; Esc takes it away at once.
+  const sayEl = $('#sayMe'), sayIn = sayEl.querySelector('input'), sayM = sayEl.querySelector('.say-m');
+  let sayOn = false, sayLinger = 0, sayHide = 0;
+  function sayPlace() {
+    const p = lastPointer || { x: innerWidth / 2, y: innerHeight / 2 };
+    sayEl.style.transform = `translate3d(${p.x - 2}px, ${p.y - 2}px, 0)`;
+  }
+  function sayFit() { sayM.textContent = sayIn.value || sayIn.placeholder; }
+  function openSay() {
+    clearTimeout(sayLinger); clearTimeout(sayHide); sayLinger = sayHide = 0;
+    if (!lastPointer) { // opened from the keyboard before the pointer ever moved: speak from the middle of the screen
+      lastPointer = { x: innerWidth / 2, y: innerHeight / 2 };
+      const w = toWorld(lastPointer.x, lastPointer.y); sendPresence({ cursor: { x: Math.round(w.x), y: Math.round(w.y) } });
+    }
+    const fresh = sayEl.hidden || sayEl.classList.contains('out');
+    sayEl.style.setProperty('--pc', me.color); sayEl.style.setProperty('--pf', inkOn(me.color));
+    sayEl.classList.remove('out', 'sent'); sayIn.readOnly = false; sayIn.value = ''; sayFit(); sayPlace();
+    if (fresh) { sayEl.hidden = false; const b = sayEl.firstChild; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
+    sayOn = true; sayIn.focus({ preventScroll: true });
+    sendPresence({ say: '' });
+  }
+  function closeSay(keep) { // keep: the message stays up a little before it fades, for everyone
+    if (!sayOn) return; sayOn = false;
+    const text = sayIn.value.trim();
+    if (document.activeElement === sayIn) sayIn.blur();
+    if (keep && text) {
+      sayIn.readOnly = true; sayEl.classList.add('sent'); sendPresence({ say: text });
+      sayLinger = setTimeout(() => { sayLinger = 0; dropSay(); }, Math.min(9000, 3500 + text.length * 45));
+    } else dropSay();
+  }
+  function dropSay() {
+    clearTimeout(sayLinger); sayLinger = 0; sayOn = false;
+    if (presenceState.say != null) sendPresence({ say: null });
+    if (sayEl.hidden) return;
+    sayEl.classList.add('out');
+    sayHide = setTimeout(() => { sayHide = 0; sayEl.hidden = true; sayEl.classList.remove('out', 'sent'); }, 170);
+  }
+  sayIn.addEventListener('input', () => {
+    if (/[\r\n]/.test(sayIn.value)) sayIn.value = sayIn.value.replace(/[\r\n]+/g, ' ');
+    sayFit(); sendPresence({ say: sayIn.value.slice(0, 140) });
+  });
+  sayIn.addEventListener('keydown', (e) => {
+    e.stopPropagation(); // the board's own shortcuts stay quiet while you talk
+    if (e.isComposing) return;
+    if (e.key === 'Enter') { e.preventDefault(); closeSay(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeSay(false); }
+  });
+  sayIn.addEventListener('blur', () => { if (sayOn) closeSay(true); });
+  addEventListener('pointermove', (e) => { if (!sayEl.hidden && e.pointerType !== 'touch') { lastPointer = { x: e.clientX, y: e.clientY }; sayPlace(); } }, { passive: true });
   // Boxes around what others have selected: kept and moved, not rebuilt on every update.
   const peerBoxEls = new Map();
   function renderPeerBoxes() {
@@ -6865,10 +6875,7 @@ const Plan = (() => {
     if (editingId && mod && e.code === 'KeyB') { e.preventDefault(); toggleBold(); return; }
     if (editingId) { if (e.key === 'Escape' || (mod && e.key === 'Enter') || (e.key === 'Enter' && items.get(editingId) && (titled(items.get(editingId)) || items.get(editingId).type === 'task' || isBar(items.get(editingId))))) { e.preventDefault(); els.get(editingId).firstChild.blur(); } return; }
     if (isTyping(e.target)) { if (e.key === 'Enter' || e.key === 'Escape') { if (e.target.classList && e.target.classList.contains('rope-label')) e.preventDefault(); if (e.key === 'Escape' && ropeEditId && e.target.classList.contains('rope-label')) { const l = items.get(ropeEditId); e.target.textContent = (l && l.label) || ''; } e.target.blur(); if (e.target.id === 'nameInput') $('#mePop').hidden = true; } return; }
-    if (cableDraft && !mod) { // laying a cable: Enter or Esc ends it, Backspace takes the last point back
-      if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); finishCable(); return; }
-      if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); popDraftPoint(); return; }
-    }
+    if (!mod && !e.altKey && (e.key === '/' || (e.code === 'Slash' && !e.shiftKey)) && !action) { e.preventDefault(); openSay(); return; }
     if (!mod && presKey(e)) return;
     const k = e.key.toLowerCase();
     if (viewOnly() && (mod ? !['=', '+', '-', '0'].includes(k) : !(e.code === 'Space' || e.key === 'Escape' || e.code === 'KeyV' || e.code === 'KeyH' || e.code === 'KeyP' || (e.shiftKey && e.code === 'Digit1')))) {
@@ -6918,7 +6925,6 @@ const Plan = (() => {
     else if (e.code === 'KeyT') setTool('text');
     else if (e.code === 'KeyL') setTool('link');
     else if (e.code === 'KeyD') setTool('node');
-    else if (e.code === 'KeyW') setTool('light');
     else if (e.code === 'KeyM') openMermaid(true);
     else if (e.code === 'KeyP') openPlan(true);
   });
@@ -8206,7 +8212,7 @@ const Plan = (() => {
     for (const r of ropes.values()) { r.g.remove(); if (r.lab) r.lab.remove(); } ropes.clear(); tempRope = null; ropeEditId = null;
     booted = false; loadingBoard = true; ctx.hidden = true;
     endFollow(); stopPresent(); presSeen = ''; presAway = null; renderPresBar();
-    showTitle(); sendPresence({ board: id, sel: [], drag: null, resize: null, editing: null });
+    dropSay(); showTitle(); sendPresence({ board: id, sel: [], drag: null, resize: null, editing: null });
     boardSig = ''; renderPeople(); renderCursors(); renderAll();
     if (mode === 'shared') subscribeItems(); else loadLocalBoard();
     watchTimer(); watchRetro();
