@@ -179,6 +179,56 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 .cursor.saying > span { opacity: 0; scale: .7; }
 #sayMe { position: fixed; }
 @media (prefers-reduced-motion: reduce) { .say-b, .say.out .say-b { animation-duration: 1ms; } }
+/* Claude working through the MCP: its cursor, skeleton cards, glints, selection and puffs (see Agent in the script) */
+.cursor.agent { transition: opacity var(--base) var(--ease); animation: agIn var(--slow) var(--ease-spring) both; }
+.cursor.agent.out { opacity: 0; }
+.cursor.agent.off { opacity: .55; }
+.cursor.agent .ag-ptr { width: 20px; height: 20px; }
+.cursor.agent .ag-tag { position: absolute; left: 15px; top: 17px; display: flex; align-items: center; gap: 5px; background: var(--pc); color: var(--pf); font: 600 12px/1 var(--f-text); padding: 4px 10px 4px 5px; border-radius: var(--r-pill); white-space: nowrap; box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--pc) 85%, transparent); transition: opacity var(--fast) var(--ease), scale var(--fast) var(--ease); transform-origin: 0 0; }
+.cursor.agent .ag-spark { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: color-mix(in srgb, #fff 80%, var(--pc)); color: #b4532f; }
+.cursor.agent .ag-spark svg { width: 14px; height: 14px; display: block; }
+.cursor.agent.busy .ag-spark svg, .av.agent.busy svg { animation: agSpin 2.4s linear infinite; }
+.cursor.agent.saying .ag-tag { opacity: 0; scale: .7; }
+.ag-say .say-b { left: 17px; top: 19px; }
+.ag-say .say-n::before { content: "✦ "; }
+.ag-say.think .say-l span { display: inline-flex; gap: 4px; padding: 6px 2px 5px; }
+.ag-say.think .say-l span i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: agDot 1.1s var(--ease) infinite; }
+.ag-say.think .say-l span i:nth-child(2) { animation-delay: .15s; } .ag-say.think .say-l span i:nth-child(3) { animation-delay: .3s; }
+@keyframes agIn { from { opacity: 0; scale: .3; } }
+@keyframes agSpin { to { rotate: 360deg; } }
+@keyframes agDot { 0%, 60%, 100% { translate: 0 0; opacity: .45; } 30% { translate: 0 -4px; opacity: 1; } }
+.av.agent { background: #d97757; color: #fff; }
+.av.agent svg { width: 20px; height: 20px; display: block; }
+.people-list .av.agent svg { width: 17px; height: 17px; }
+.avatars .av.agent.busy { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px #d97757; animation: agHalo 1.6s var(--ease) infinite; }
+@keyframes agHalo { 50% { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px color-mix(in srgb, #d97757 35%, transparent); } }
+#agentFx { position: absolute; left: 0; top: 0; z-index: 2147483000; pointer-events: none; }
+#agentFx > * { position: absolute; left: 0; top: 0; box-sizing: border-box; }
+.ag-skel { border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--sk) 70%, var(--surface)); box-shadow: 0 0 0 calc(1.5px / var(--z, 1)) color-mix(in srgb, #d97757 55%, transparent), var(--note-shadow); padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; animation: agSkIn var(--base) var(--ease-spring) both; transition: opacity 220ms var(--ease), scale 220ms var(--ease); }
+.ag-skel.back { background: color-mix(in srgb, var(--sk) 22%, transparent); box-shadow: inset 0 0 0 calc(2px / var(--z, 1)) color-mix(in srgb, #d97757 60%, transparent); border-radius: 14px; }
+.ag-skel i { display: block; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 13%, transparent); flex: none; }
+.ag-skel i:nth-child(2) { width: 78%; } .ag-skel i.s { width: 46%; } .ag-skel i.h { width: min(220px, 50%); height: 16px; }
+.ag-skel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, .55) 50%, transparent 75%); translate: -100% 0; animation: agShine 1.05s var(--ease) infinite; }
+.ag-skel.out { opacity: 0; scale: 1.04; }
+@keyframes agSkIn { from { opacity: 0; scale: .7; } }
+@keyframes agShine { to { translate: 100% 0; } }
+.ag-frame { border-radius: 9px; transition: opacity 260ms var(--ease), translate 120ms var(--ease), width 120ms var(--ease), height 120ms var(--ease); }
+.ag-frame.glint { border: calc(2px / var(--z, 1)) dashed #d97757; overflow: hidden; animation: agSkIn var(--fast) var(--ease) both; }
+.ag-frame.glint::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, #d97757 30%, transparent) 50%, transparent 70%); translate: -100% 0; animation: agShine .7s var(--ease) infinite; }
+.ag-frame.pick { border: calc(2px / var(--z, 1)) solid #d97757; background: color-mix(in srgb, #d97757 10%, transparent); animation: agPick 260ms var(--ease-spring) both; }
+.ag-frame.out, .ag-marq.out { opacity: 0; }
+@keyframes agPick { from { opacity: 0; scale: 1.12; } }
+.ag-marq { border: calc(1.5px / var(--z, 1)) solid #d97757; background: color-mix(in srgb, #d97757 9%, transparent); border-radius: 3px; transition: opacity 200ms var(--ease); }
+.ag-burst { width: 0; height: 0; }
+.ag-burst i { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; rotate: var(--a); animation: agFly 700ms var(--ease-em) both; }
+.ag-burst i::before { content: ""; position: absolute; inset: 0; background: #d97757; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.ag-burst.spark i:nth-child(even)::before { background: var(--accent); }
+.ag-burst.poof i::before { clip-path: circle(50%); background: color-mix(in srgb, var(--muted) 55%, transparent); }
+@keyframes agFly { from { transform: translateX(0) scale(.4); opacity: 1; } 70% { opacity: 1; } to { transform: translateX(calc(46px * var(--d) / var(--z, 1))) scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .cursor.agent, .ag-skel, .ag-frame, .ag-frame.pick { animation-duration: 1ms; }
+  .ag-skel::after, .ag-frame.glint::after, .cursor.agent.busy .ag-spark svg, .av.agent.busy svg, .avatars .av.agent.busy, .ag-say.think .say-l span i { animation: none; }
+}
 
 #marquee { position: fixed; border: 1px solid var(--accent); background: var(--accent-soft); pointer-events: none; border-radius: 4px; }
 #pasteCatcher { position: fixed; width: 48px; height: 48px; opacity: 0; z-index: 4; outline: none; caret-color: transparent; overflow: hidden; color: transparent; }
@@ -2985,7 +3035,7 @@ const Plan = (() => {
   // (selected, edited, hovered cards, sections, link and task cards, tables, pins, others' frames). The rest keeps 1.
   // The hovered card is marked by .hov from script: a `.item:hover` rule here would restyle every card on each zoom step.
   const zoomCss = document.createElement('style'); document.head.appendChild(zoomCss);
-  const Z_USERS = ['.sel', '.editing', '.link-target', '.drop-target', '.mine-hidden', '.hov', '.section', '.comment', '.web', '.board', '.grid', '.task', '.bar', '.vb', '.cable', '.peer-box', '#ghostSection'].map((q) => '#world ' + q).join(', ');
+  const Z_USERS = ['.sel', '.editing', '.link-target', '.drop-target', '.mine-hidden', '.hov', '.section', '.comment', '.web', '.board', '.grid', '.task', '.bar', '.vb', '.cable', '.peer-box', '#ghostSection', '#agentFx'].map((q) => '#world ' + q).join(', ');
   function paintView() {
     world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.z})`;
     if (view.z !== paintedZ) { // zoom-dependent work only when the zoom changed, not on every pan frame
@@ -6460,8 +6510,9 @@ const Plan = (() => {
     folPeers();
   }
   let peopleSig = '';
+  const AGENT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="' + (() => { let d = ''; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, r = i % 2 ? 7.6 : 10.6, c = (t, rr) => (12 + Math.cos(t) * rr).toFixed(2) + ' ' + (12 + Math.sin(t) * rr).toFixed(2); d += 'M' + c(a - 0.21, 1.7) + 'L' + c(a, r) + 'L' + c(a + 0.21, 1.7) + 'Z'; } return d; })() + '"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>';
   function renderPeople() {
-    const list = [{ me: true, color: me.color, name: me.name, emoji: me.emoji }].concat(others().map((p) => ({ color: peerColor(p), name: peerName(p), emoji: peerEmoji(p), other: p.isMe, peer: p.peer, f: fol.peer === p.peer })));
+    const list = [{ me: true, color: me.color, name: me.name, emoji: me.emoji }].concat(Agent.people(), others().map((p) => ({ color: peerColor(p), name: peerName(p), emoji: peerEmoji(p), other: p.isMe, peer: p.peer, f: fol.peer === p.peer })));
     const sig = JSON.stringify(list);
     if (sig === peopleSig) return;
     peopleSig = sig;
@@ -6472,6 +6523,11 @@ const Plan = (() => {
       const b = document.createElement('button');
       b.className = 'av' + (u.me ? ' me' : '') + (u.f ? ' fol' : ''); b.style.setProperty('--pc', u.color);
       b.textContent = u.emoji;
+      if (u.agent) { // Claude working here through the MCP: its sunburst spins while it works
+        b.className = 'av agent' + (u.busy ? ' busy' : '') + (u.f ? ' fol' : ''); b.textContent = ''; b.innerHTML = AGENT_ICON;
+        b.title = (u.f ? 'Перестати стежити за ' : 'Стежити за ') + u.name + (u.busy ? ' · працює' : ' · агент'); b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(u.f));
+        b.addEventListener('click', () => Agent.toggle(u.aid)); box.appendChild(b); return;
+      }
       if (u.me) { b.title = `${u.name} (ви) · змінити ім’я`; b.setAttribute('aria-label', 'Змінити ім’я'); b.addEventListener('click', openMe); }
       else {
         b.title = (u.f ? 'Перестати стежити за ' : 'Стежити за ') + u.name + (u.other ? ' (ваша інша вкладка)' : '');
@@ -6489,6 +6545,12 @@ const Plan = (() => {
       const av = document.createElement('span'); av.className = 'av'; av.style.setProperty('--pc', u.color); av.textContent = u.emoji;
       const nm = document.createElement('span'); nm.textContent = u.name;
       row.append(av, nm);
+      if (u.agent) {
+        av.className = 'av agent' + (u.busy ? ' busy' : ''); av.innerHTML = AGENT_ICON;
+        const em = document.createElement('em'); em.textContent = u.busy ? 'агент · працює' : 'агент'; row.append(em);
+        const fb = document.createElement('button'); fb.className = 'txt-btn'; fb.textContent = u.f ? 'Не стежити' : 'Стежити'; fb.addEventListener('click', () => Agent.toggle(u.aid)); row.append(fb);
+        pl.appendChild(row); return;
+      }
       if (u.me || u.other) { const em = document.createElement('em'); em.textContent = u.me ? 'ви' : 'ваша інша вкладка'; row.append(em); }
       if (!u.me) { const fb = document.createElement('button'); fb.className = 'txt-btn'; fb.textContent = u.f ? 'Не стежити' : 'Стежити'; fb.addEventListener('click', () => toggleFollow(u.peer)); row.append(fb); }
       pl.appendChild(row);
@@ -6545,7 +6607,7 @@ const Plan = (() => {
       k.sayOut = setTimeout(() => { b.remove(); if (k.say === b) { k.say = null; k.sayOut = 0; } }, 170);
     }
   }
-  function paintCursors() { for (const k of cursorEls.values()) k.el.style.transform = `translate3d(${k.x * view.z + view.x - 2}px, ${k.y * view.z + view.y - 2}px, 0)`; }
+  function paintCursors() { for (const k of cursorEls.values()) k.el.style.transform = `translate3d(${k.x * view.z + view.x - 2}px, ${k.y * view.z + view.y - 2}px, 0)`; if (Agent.size) Agent.paint(); }
   function cursorStep(t) {
     const dt = Math.min(50, Math.max(1, t - cursorLast)); cursorLast = t;
     const f = reduceMotion ? 1 : 1 - Math.exp(-dt / 40);
@@ -6558,6 +6620,276 @@ const Plan = (() => {
     paintCursors();
     cursorRaf = moving ? requestAnimationFrame(cursorStep) : 0;
   }
+  // <agent> Claude at work, live. Right before the MCP server writes, it announces the act in
+  // boards/<bid>/agent/<agent id> (op, say, ids, box, pre). The item changes it lists are held back here and played
+  // at a watchable pace: Claude's cursor flies to each spot, new cards shimmer as skeletons and then pop in, changed
+  // cards get a glint, deleted ones are selected first and then go in a puff. Nothing is lost: every held change is
+  // applied in its turn, and never later than MAX_LAG after it arrived (a busy queue plays faster).
+  const Agent = (() => {
+    const COL = '#d97757', INK = '#121418', MAX_LAG = 6500, IDLE_LEAVE = 45000, THINK = 9000;
+    const agents = new Map(), claims = new Map();
+    let apply = null, bid = null, fx = null, raf = 0, last = 0, folAid = null, dog = 0;
+    const now = () => performance.now();
+    const sparkSvg = (() => { // a little sunburst: twelve tapered rays
+      let d = '';
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2, r = i % 2 ? 7.2 : 10.4, w = 0.2, c = (t, rr) => (12 + Math.cos(t) * rr).toFixed(2) + ' ' + (12 + Math.sin(t) * rr).toFixed(2);
+        d += 'M' + c(a - w, 1.6) + 'L' + c(a, r) + 'L' + c(a + w, 1.6) + 'Z';
+      }
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '" fill="currentColor"/><circle cx="12" cy="12" r="2.3" fill="currentColor"/></svg>';
+    })();
+    function layer() {
+      if (fx && fx.isConnected) return fx;
+      fx = document.createElement('div'); fx.id = 'agentFx'; fx.setAttribute('aria-hidden', 'true'); world.appendChild(fx); return fx;
+    }
+    const wait = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
+    const place = (el, x, y, w, h) => { el.style.translate = x + 'px ' + y + 'px'; if (w != null) { el.style.width = w + 'px'; el.style.height = h + 'px'; } };
+    // ---------- the agent's cursor ----------
+    function spawn(aid, name) {
+      let ag = agents.get(aid);
+      if (ag) { if (ag.leaving) { clearTimeout(ag.leaving); ag.leaving = 0; ag.el.classList.remove('out'); } return ag; }
+      const el = document.createElement('div'); el.className = 'cursor agent';
+      el.innerHTML = '<svg class="ag-ptr" viewBox="0 0 18 18"><path d="M2 1.5l13 6.2-5.6 1.7-2.5 5.6z" fill="' + COL + '" stroke="#121418" stroke-width="1.2" stroke-linejoin="round"/></svg><span class="ag-tag"><i class="ag-spark"></i><b></b></span>';
+      el.querySelector('.ag-spark').innerHTML = sparkSvg; el.querySelector('b').textContent = name;
+      el.style.setProperty('--pc', COL); el.style.setProperty('--pf', INK);
+      cursorsEl.appendChild(el);
+      const from = toWorld(innerWidth - 150, 70); // arrives from the people panel, where its avatar shows up
+      ag = { aid, name, el, x: from.x, y: from.y, vx: 0, vy: 0, tx: from.x, ty: from.y, q: [], playing: false, seq: 0, lastAct: now(), say: null, sayT: 0, busy: false, leaving: 0 };
+      agents.set(aid, ag); renderPeople(); tick(); return ag;
+    }
+    function aim(ag, x, y) { ag.tx = x; ag.ty = y; if (reduceMotion) { ag.x = x; ag.y = y; ag.vx = ag.vy = 0; } tick(); }
+    function tick() { if (!raf && agents.size) { last = now(); raf = requestAnimationFrame(step); } }
+    function step(t) {
+      raf = 0;
+      const dt = Math.min(0.05, Math.max(0.001, (t - last) / 1000)); last = t;
+      let moving = false;
+      for (const ag of agents.values()) { // a lightly underdamped spring: quick, with a playful little overshoot
+        const w = 15, z = 0.72, ax = w * w * (ag.tx - ag.x) - 2 * z * w * ag.vx, ay = w * w * (ag.ty - ag.y) - 2 * z * w * ag.vy;
+        ag.vx += ax * dt; ag.vy += ay * dt; ag.x += ag.vx * dt; ag.y += ag.vy * dt;
+        if (Math.abs(ag.tx - ag.x) * view.z < 0.3 && Math.abs(ag.ty - ag.y) * view.z < 0.3 && Math.hypot(ag.vx, ag.vy) * view.z < 4) { ag.x = ag.tx; ag.y = ag.ty; ag.vx = ag.vy = 0; } else moving = true;
+      }
+      paint();
+      if (moving) raf = requestAnimationFrame(step);
+    }
+    function paint() {
+      for (const ag of agents.values()) {
+        let sx = ag.x * view.z + view.x - 2, sy = ag.y * view.z + view.y - 2;
+        const off = sx < -4 || sy < -4 || sx > innerWidth - 20 || sy > innerHeight - 20; // working off screen: wait at the edge, faded
+        if (off) { sx = clamp(sx, 6, innerWidth - 110); sy = clamp(sy, 64, innerHeight - 90); }
+        if (ag.off !== off) { ag.off = off; ag.el.classList.toggle('off', off); }
+        ag.el.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
+      }
+    }
+    function setBusy(ag, on) { if (ag.busy === on) return; ag.busy = on; ag.el.classList.toggle('busy', on); renderPeople(); }
+    function say(ag, text, linger) { // the bubble at the cursor; '' = thinking dots
+      clearTimeout(ag.sayT); ag.sayT = 0;
+      if (text == null) {
+        if (ag.say) { const b = ag.say; ag.say = null; b.classList.add('out'); ag.el.classList.remove('saying'); setTimeout(() => b.remove(), 170); }
+        return;
+      }
+      if (!ag.say) {
+        const b = document.createElement('div'); b.className = 'say ag-say';
+        b.innerHTML = '<div class="say-b"><div class="say-n"></div><div class="say-l"><span></span></div></div>';
+        b.querySelector('.say-n').textContent = ag.name; ag.el.appendChild(b); ag.say = b; ag.el.classList.add('saying');
+      }
+      const s = ag.say.querySelector('.say-l span');
+      ag.say.classList.toggle('think', !text);
+      if (text) s.textContent = text; else s.innerHTML = '<i></i><i></i><i></i>';
+      if (linger) ag.sayT = setTimeout(() => say(ag, null), linger);
+    }
+    // ---------- board effects (in board coordinates, inside #world) ----------
+    function skel(b) {
+      const [, x, y, w, h, type, color] = b, el = document.createElement('div');
+      const back = type === 'section' || type === 'timeline' || type === 'table';
+      el.className = 'ag-skel' + (back ? ' back' : '') + (type === 'link' ? ' line' : '');
+      const tint = COLORS.includes(color) ? `var(--t-${color})` : type === 'sticky' ? 'var(--t-caution)' : 'var(--surface)';
+      el.style.setProperty('--sk', tint);
+      el.innerHTML = back ? '<i class="h"></i>' : h >= 70 ? '<i></i><i></i><i class="s"></i>' : '<i></i>';
+      place(el, x, y, Math.max(16, w), Math.max(16, h)); layer().appendChild(el); return el;
+    }
+    function fade(el, ms = 220) { if (!el) return; el.classList.add('out'); setTimeout(() => el.remove(), ms); }
+    function burst(x, y, kind) { // sparkles when a card lands, a puff when one goes
+      if (reduceMotion) return;
+      const el = document.createElement('div'); el.className = 'ag-burst ' + kind; place(el, x, y);
+      const n = kind === 'poof' ? 7 : 6;
+      for (let i = 0; i < n; i++) { const s = document.createElement('i'); s.style.setProperty('--a', (i / n) * 360 + (kind === 'poof' ? 0 : 15) + 'deg'); s.style.setProperty('--d', (i % 2 ? 0.8 : 1) * 1 + ''); el.appendChild(s); }
+      layer().appendChild(el); setTimeout(() => el.remove(), 760);
+    }
+    function frame(b, cls) { const [, x, y, w, h] = b, el = document.createElement('div'); el.className = 'ag-frame ' + cls; place(el, x - 4, y - 4, w + 8, h + 8); layer().appendChild(el); return el; }
+    const cur = (id, b) => { const it = items.get(id); return it && !isLink(it) ? [id, it.x, it.y, it.w, it.h, it.type, it.color] : b; };
+    // ---------- held changes ----------
+    function filter(list) {
+      if (!claims.size) return list;
+      const out = [];
+      for (const ch of list) {
+        const act = claims.get(ch.id);
+        if (!act) { out.push(ch); continue; }
+        const q = act.held.get(ch.id); if (q) q.push(ch); else act.held.set(ch.id, [ch]);
+      }
+      return out;
+    }
+    function release(act, ids) { // apply what is held for these ids, in arrival order
+      const out = [];
+      for (const id of ids) { const q = act.held.get(id); if (q) { out.push(...q); act.held.delete(id); } if (claims.get(id) === act) claims.delete(id); }
+      if (out.length && apply) apply(out);
+    }
+    function finish(act) { if (act.done) return; act.done = true; release(act, [...act.ids]); for (const el of act.fx) fade(el); act.fx.length = 0; }
+    const arrived = (act, id) => act.held.has(id) || items.has(id);
+    // ---------- one act ----------
+    function intent(aid, d) {
+      if (!d || typeof d !== 'object' || typeof d.op !== 'string') return;
+      const ag = spawn(String(aid).slice(0, 40), typeof d.n === 'string' && d.n.trim() ? d.n.trim().slice(0, 24) : 'Claude');
+      const seq = +d.seq || 0; if (seq && seq <= ag.seq) return; ag.seq = seq;
+      const ids = Array.isArray(d.ids) ? d.ids.filter((x) => typeof x === 'string').slice(0, 600) : [];
+      const box = Array.isArray(d.box) ? d.box.filter((b) => Array.isArray(b) && b.length >= 5 && [1, 2, 3, 4].every((k) => isFinite(b[k]))).slice(0, 400).map((b) => [String(b[0]), +b[1], +b[2], +b[3], +b[4], String(b[5] || ''), String(b[6] || '')]) : [];
+      const act = { op: d.op, say: typeof d.say === 'string' ? d.say.replace(/[\r\n\t]+/g, ' ').slice(0, 140) : '', ids: new Set(ids), box, pre: Array.isArray(d.pre) ? d.pre.map(String) : [], held: new Map(), fx: [], t0: now(), done: false };
+      if (d.op === 'add' || d.op === 'update' || d.op === 'delete') for (const id of ids) { const old = claims.get(id); if (old && old !== act) { release(old, [id]); } claims.set(id, act); }
+      ag.q.push(act); ag.lastAct = now();
+      if (folAid === aid) follow(ag, act);
+      if (!ag.playing) play(ag);
+      if (!dog) dog = setInterval(watchdog, 400);
+    }
+    function watchdog() {
+      const t = now();
+      for (const act of new Set(claims.values())) if (t - act.t0 > MAX_LAG) finish(act); // never let the show lag the board
+      for (const ag of agents.values()) if (!ag.playing && !ag.leaving && t - ag.lastAct > IDLE_LEAVE) leave(ag);
+      if (!agents.size && !claims.size) { clearInterval(dog); dog = 0; }
+    }
+    function leave(ag) {
+      say(ag, null); ag.el.classList.add('out');
+      ag.leaving = setTimeout(() => { ag.el.remove(); agents.delete(ag.aid); if (folAid === ag.aid) folAid = null; renderPeople(); }, 260);
+    }
+    async function play(ag) {
+      ag.playing = true; setBusy(ag, true);
+      while (ag.q.length) {
+        const act = ag.q.shift();
+        const left = ag.q.length, hurry = reduceMotion ? 3 : 1 + left * 0.9 + Math.max(0, (now() - act.t0) / 1000 - 0.8); // behind: play faster
+        try { await perform(ag, act, (ms) => wait(ms / hurry), hurry); } catch (e) { console.warn('agent show', e); }
+        finish(act);
+      }
+      ag.playing = false; setBusy(ag, false); ag.lastAct = now();
+      if (ag.say && !ag.sayT) say(ag, '', THINK); // a moment of "…": still around, maybe thinking about the next step
+    }
+    const centreOf = (b) => ({ x: b[1] + b[3] / 2, y: b[2] + b[4] / 2 });
+    const order = (list) => [...list].sort((p, q) => (Math.round(p[2] / 120) - Math.round(q[2] / 120)) || p[1] - q[1]); // reading order
+    async function perform(ag, act, W, hurry) {
+      const b = order(act.box);
+      if (act.say) say(ag, act.say);
+      if (act.pre.length) release(act, act.pre);
+      if (act.op === 'say') {
+        if (b[0]) { const it = cur(b[0][0], b[0]); aim(ag, it[1] + it[3] * 0.82, it[2] + it[4] * 0.78); }
+        say(ag, act.say, Math.min(9000, 3500 + act.say.length * 45)); return;
+      }
+      if (act.op === 'misc') { await W(700); return; }
+      if (act.op === 'read') {
+        const r = b[0]; if (!r) { await W(600); return; }
+        const pts = [[0.15, 0.2], [0.85, 0.3], [0.2, 0.62], [0.8, 0.8]];
+        for (const [fx0, fy0] of pts) { aim(ag, r[1] + r[3] * fx0, r[2] + r[4] * fy0); await W(300); }
+        return;
+      }
+      if (act.op === 'add') {
+        const n = b.length, budget = Math.min(2600, 500 + n * 200), stepMs = Math.max(28, (budget - 450) / Math.max(1, n));
+        const per = Math.max(1, Math.ceil(36 / stepMs)), lagN = Math.max(2, Math.round(420 / stepMs)); // several per tick when there are many
+        const sk = new Map();
+        const reveal = (k) => {
+          const it = b[k], el = sk.get(it[0]); sk.delete(it[0]);
+          release(act, [it[0]]); fade(el);
+          if (k < 40 || k % 4 === 0) burst(it[1] + it[3] / 2, it[2] + Math.min(it[4] / 2, 60), 'spark');
+        };
+        let shown = 0;
+        for (let i = 0; i < n; i += per) {
+          const first = b[i]; aim(ag, first[1] + Math.min(first[3] * 0.7, first[3] - 10), first[2] + Math.min(first[4] * 0.7, first[4] - 10));
+          for (let j = i; j < Math.min(n, i + per); j++) { const el = skel(b[j]); sk.set(b[j][0], el); act.fx.push(el); }
+          await W(stepMs * per);
+          while (shown <= i - lagN && shown < n) { if (!arrived(act, b[shown][0])) await until(act, b[shown][0]); reveal(shown++); }
+        }
+        while (shown < n) { if (!arrived(act, b[shown][0])) await until(act, b[shown][0]); reveal(shown++); await W(Math.min(90, stepMs)); }
+        await W(120);
+        release(act, [...act.ids]); // the ropes, once both ends are there
+        return;
+      }
+      if (act.op === 'update') {
+        const n = b.length, stepMs = n ? Math.max(30, Math.min(320, 1500 / n)) : 0, per = Math.max(1, Math.ceil(36 / Math.max(1, stepMs)));
+        for (let i = 0; i < n; i += per) {
+          const grp = b.slice(i, i + per), here = cur(grp[0][0], grp[0]);
+          aim(ag, here[1] + here[3] * 0.7, here[2] + here[4] * 0.7);
+          const rings = grp.map((x) => frame(cur(x[0], x), 'glint')); act.fx.push(...rings);
+          await W(Math.max(stepMs * per * 0.6, n === 1 ? 380 : 0));
+          release(act, grp.map((x) => x[0]));
+          rings.forEach((r, k) => { const nb = cur(grp[k][0], grp[k]); place(r, nb[1] - 4, nb[2] - 4, nb[3] + 8, nb[4] + 8); });
+          if (n <= 3) aim(ag, grp[0][1] + grp[0][3] * 0.7, grp[0][2] + grp[0][4] * 0.7); // follow a card that moved
+          await W(stepMs * per * 0.4);
+          rings.forEach((r) => fade(r, 400));
+        }
+        await W(n ? 160 : 500);
+        return;
+      }
+      if (act.op === 'delete') {
+        const n = b.length; if (!n) { await W(300); return; }
+        const sel = [];
+        if (n <= 8) { // pick them one by one, like shift-clicks
+          for (const x of b) { aim(ag, x[1] + x[3] * 0.6, x[2] + x[4] * 0.6); await W(Math.max(90, 520 / n)); const f = frame(x, 'pick'); sel.push(f); act.fx.push(f); }
+        } else { // or sweep a selection frame over them
+          const bx = { x1: Math.min(...b.map((x) => x[1])) - 24, y1: Math.min(...b.map((x) => x[2])) - 24 };
+          bx.x2 = Math.max(...b.map((x) => x[1] + x[3])) + 24; bx.y2 = Math.max(...b.map((x) => x[2] + x[4])) + 24;
+          aim(ag, bx.x1, bx.y1); await W(320);
+          const m = document.createElement('div'); m.className = 'ag-marq'; place(m, bx.x1, bx.y1, 1, 1); layer().appendChild(m); act.fx.push(m);
+          const dur = 620 / hurry, t0 = now(), picked = new Set();
+          await new Promise((res) => {
+            const go = () => {
+              const k = Math.min(1, (now() - t0) / Math.max(1, dur)), e = 1 - Math.pow(1 - k, 3), x = bx.x1 + (bx.x2 - bx.x1) * e, y = bx.y1 + (bx.y2 - bx.y1) * e;
+              place(m, bx.x1, bx.y1, x - bx.x1, y - bx.y1); aim(ag, x, y);
+              b.forEach((it, i) => { if (!picked.has(i) && it[1] + it[3] <= x + 30 && it[2] + it[4] <= y + 30) { picked.add(i); if (picked.size <= 60) { const f = frame(it, 'pick'); sel.push(f); act.fx.push(f); } } });
+              if (k < 1) requestAnimationFrame(go); else res();
+            };
+            requestAnimationFrame(go);
+          });
+          fade(m);
+        }
+        await W(380);
+        b.forEach((x, i) => { if (i < 40 || i % 5 === 0) burst(x[1] + x[3] / 2, x[2] + x[4] / 2, 'poof'); });
+        release(act, [...act.ids]); sel.forEach((f) => fade(f, 200));
+        await W(260);
+      }
+    }
+    function until(act, id) { // a card announced but not yet arrived: wait for it a little (the watchdog caps this)
+      return new Promise((res) => {
+        const t = setInterval(() => { if (act.done || arrived(act, id) || now() - act.t0 > MAX_LAG) { clearInterval(t); res(); } }, 40);
+      });
+    }
+    // ---------- following the agent around ----------
+    function follow(ag, act) {
+      const b = act.box; if (!b.length) return;
+      const x1 = Math.min(...b.map((x) => x[1])), y1 = Math.min(...b.map((x) => x[2])), x2 = Math.max(...b.map((x) => x[1] + x[3])), y2 = Math.max(...b.map((x) => x[2] + x[4]));
+      const vis = { x1: -view.x / view.z, y1: -view.y / view.z, x2: (innerWidth - view.x) / view.z, y2: (innerHeight - view.y) / view.z };
+      if (x1 >= vis.x1 + 40 && y1 >= vis.y1 + 70 && x2 <= vis.x2 - 40 && y2 <= vis.y2 - 90) return; // already in view
+      const z = clamp(Math.min(view.z, (innerWidth - 160) / Math.max(1, x2 - x1), (innerHeight - 220) / Math.max(1, y2 - y1)), 0.1, 4);
+      const keep = folAid; flyTo({ x: innerWidth / 2 - ((x1 + x2) / 2) * z, y: innerHeight / 2 - ((y1 + y2) / 2) * z, z }, 520); folAid = keep;
+    }
+    return {
+      filter, intent, paint,
+      bind(b, fn) { // a board opened: forget the last one's show
+        for (const act of new Set(claims.values())) act.done = true;
+        claims.clear(); bid = b; apply = fn;
+        for (const ag of agents.values()) { clearTimeout(ag.sayT); clearTimeout(ag.leaving); ag.el.remove(); ag.q.length = 0; }
+        agents.clear(); folAid = null; if (fx) fx.textContent = '';
+      },
+      people: () => [...agents.values()].filter((a) => !a.leaving).map((a) => ({ agent: true, aid: a.aid, name: a.name, busy: a.busy, f: folAid === a.aid })),
+      toggle(aid) {
+        const ag = agents.get(aid); if (!ag) return;
+        if (folAid === aid) { folAid = null; toast('Ви більше не стежите за ' + ag.name); }
+        else {
+          breakFollow(); folAid = aid;
+          const z = view.z; flyTo({ x: innerWidth / 2 - ag.x * z, y: innerHeight / 2 - ag.y * z, z }, 480); folAid = aid;
+          toast('Ви стежите за ' + ag.name + '. Торкніться дошки, щоб піти своїм шляхом');
+        }
+        renderPeople();
+      },
+      unfollow() { if (folAid) { folAid = null; renderPeople(); } },
+      get size() { return agents.size; },
+    };
+  })();
+  // </agent>
   // My own cursor chat: "/" opens it under the pointer, it follows the pointer, every keystroke goes out with presence.
   // Enter (or a click elsewhere) leaves the message up for a few seconds; Esc takes it away at once.
   const sayEl = $('#sayMe'), sayIn = sayEl.querySelector('input'), sayM = sayEl.querySelector('.say-m');
@@ -6681,6 +7013,7 @@ const Plan = (() => {
   }
   // the follower touched the canvas, zoomed or flew somewhere: stop following (a presentation can be rejoined from the bar)
   function breakFollow() {
+    Agent.unfollow();
     if (!fol.peer) return;
     const n = fol.name, why = fol.why;
     if (why === 'pres') presAway = fol.peer;
@@ -8262,14 +8595,13 @@ const Plan = (() => {
       boards.set(myBoard, { ...cur, title: typeof d.title === 'string' ? d.title.slice(0, 120) : cur.title, at: +d.at || cur.at || Date.now(), by: typeof d.by === 'string' ? d.by : cur.by || '', ro: d.ro === true });
       saveLocalBoards(); showTitle(); if (!$('#boardMenu').hidden) renderBoardMenu();
     }, () => {});
-    const unsubList = db.collection(itemsPath()).onSnapshot((snap) => {
+    // An edit from someone else usually touches one card: redraw just that card. Anything that changes the paint
+    // order or the set of cards (a new or deleted card, a new z or type) still redraws the whole board.
+    const applyItems = (changes) => {
       if (myBoard !== boardId) return;
-      // An edit from someone else usually touches one card: redraw just that card. Anything that changes the paint
-      // order or the set of cards (a new or deleted card, a new z or type) still redraws the whole board.
       const touched = new Set(); let whole = first;
-      for (const ch of snap.docChanges()) {
-        const id = ch.doc.id;
-        const data = ch.type === 'removed' ? null : ch.doc.data();
+      for (const ch of changes) {
+        const id = ch.id, data = ch.data;
         if (data && typeof data.rev === 'number') {
           const seen = revs.get(id) || 0;
           if (data.rev < seen) continue; // an older state arriving late: keep the newer one
@@ -8288,6 +8620,17 @@ const Plan = (() => {
       if (first) { first = false; boardReady(); }
       else if (whole) { renderAll(); coverSoon(false); }
       else if (touched.size) { renderIds(touched); coverSoon(false); }
+    };
+    Agent.bind(myBoard, applyItems);
+    // Claude working through the MCP announces each act here first; the changes it lists then play as a little show
+    const unsubAgent = privateLinks && myBoard !== 'main' ? db.collection('boards/' + myBoard + '/agent').onSnapshot((snap) => {
+      if (myBoard !== boardId) return;
+      for (const ch of snap.docChanges()) if (ch.type === 'modified') Agent.intent(ch.doc.id, ch.doc.data()); // 'added' = an old act found on load
+    }, () => {}) : null;
+    const unsubList = db.collection(itemsPath()).onSnapshot((snap) => {
+      if (myBoard !== boardId) return;
+      const list = snap.docChanges().map((ch) => ({ id: ch.doc.id, type: ch.type, data: ch.type === 'removed' ? null : ch.doc.data() }));
+      applyItems(first ? list : Agent.filter(list));
     }, (e) => {
       dbDown = true; dbError(e); setStatus('bad', 'Немає зв’язку');
       const m = (e && e.message) || '';
@@ -8298,7 +8641,7 @@ const Plan = (() => {
         $('#status').title = 'Немає зв’язку: ' + why; toast('Немає зв’язку: ' + why);
       }
     });
-    unsubItems = () => { unsubList(); if (unsubMeta) unsubMeta(); };
+    unsubItems = () => { unsubList(); if (unsubMeta) unsubMeta(); if (unsubAgent) unsubAgent(); };
   }
   async function startShared() {
     mode = 'shared';

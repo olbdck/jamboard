@@ -61,6 +61,31 @@ const strip = (it) => { const o = { ...it }; delete o.id; return o; };
 const coverStale = (board) => (board === 'main' ? null : putDocs([{ path: `boards/${board}/cover/v1`, data: { v: 0, stale: true, at: Date.now() } }]).catch(() => null));
 const save = async (board, list) => { await putDocs(list.map((it) => ({ path: itemsColl(board) + '/' + it.id, data: { ...strip(it), rev: rev() } }))); if (list.length) await coverStale(board); };
 
+// ---------- live agent: everyone on the board watches Claude work ----------
+// Right before a tool writes, it tells the open boards what is about to happen in one small doc,
+// boards/<bid>/agent/<agent id> = { n, op, tool, say, ids, box, pre, at, seq }. The browsers then hold the item
+// changes listed in ids for a moment and play them back at a watchable pace: Claude's cursor flies to each spot,
+// new cards shimmer as skeletons first, deleted ones get selected before they go (see Agent in index.html).
+//   op   read | add | update | delete | say | misc
+//   ids  every item this act writes or deletes (held and replayed in order)
+//   box  [id, x, y, w, h, type, color] for the cards the cursor visits (new place for add/update, current for delete)
+//   pre  ids applied at once when the act starts (a section or timeline growing to take the new cards)
+// Writes still go to the database straight away; only their animation is paced (and never by more than a few seconds).
+const agentId = (scope) => (scope ? 'a' + scope.hash.slice(0, 12) : 'claude');
+const boxOf = (i) => [i.id, Math.round(i.x || 0), Math.round(i.y || 0), Math.round(i.w || 0), Math.round(i.h || 0), i.type, typeof i.color === 'string' ? i.color : ''];
+async function announce(board, scope, act) {
+  if (board === 'main') return;
+  const data = { n: BY, op: act.op, tool: act.tool || '', say: String(act.say || '').slice(0, 140), at: Date.now(), seq: rev() };
+  if (act.ids && act.ids.length) data.ids = act.ids.slice(0, 600);
+  if (act.box && act.box.length) data.box = act.box.slice(0, 400).map(boxOf);
+  if (act.pre && act.pre.length) data.pre = act.pre.slice(0, 400);
+  if (act.at) data.box = [boxOf(act.at)];
+  try { await putDocs([{ path: `boards/${board}/agent/${agentId(scope)}`, data }]); } catch { /* the show is a bonus: never fail a tool over it */ }
+}
+// Ukrainian plural for what the bubble over Claude's cursor says
+const many = (n, one, few, lots) => { const a = n % 10, b = n % 100; return n + ' ' + (a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : lots); };
+const cards = (n) => many(n, 'картку', 'картки', 'карток');
+
 // <flow> shared by index.html and the MCP server: keep both copies identical
 const Flow = (() => {
   const SHAPES = ['rect', 'round', 'pill', 'circle', 'diamond', 'cyl', 'hex'];
@@ -1103,7 +1128,7 @@ async function tokenScope(token) {
   return { hash, boards: new Set(t.boards || []) };
 }
 // tools (and actions) that only read; everything else changes the board
-const readsOnly = (name, a) => name === 'get_board' || name === 'export_markdown'
+const readsOnly = (name, a) => name === 'get_board' || name === 'export_markdown' || (name === 'history' && a.action !== 'restore')
   || (name === 'timer' && (a.action === 'status' || !a.action))
   || (name === 'hidden_writing' && a.action !== 'on' && a.action !== 'off')
   || (name === 'voting' && !['start', 'stop', 'clear', 'sort'].includes(a.action));
@@ -1125,7 +1150,7 @@ const TOOLS = [
   { name: 'get_board', description: 'Read everything on a board: stickies, text, sections, timelines, tables and 2×2 matrices, task cards, Gantt bars (start, due, progress, after = the bars they wait for), diagram nodes, ropes (links), link cards, stamps, comments, plus the retro state (hidden writing, dot voting with vote counts). Coordinates are board pixels; a sticky is 200×200. A card\'s "section" is the id of the section it belongs to; "grid" and "cell" say which timeline/table cell it sits in.', inputSchema: { type: 'object', properties: { board: boardArg } } },
   {
     name: 'add_items',
-    description: 'Add items to a board in one go. Planning types: timeline (title, unit day|week|sprint|month, start YYYY-MM-DD, columns: a count or a list of names, sprint_days, first_sprint, lanes: team or stream names), table (title, columns, rows; matrix: true with cells: the 4 quadrant names and axes [x, y] makes a 2×2 prioritisation matrix), task (text, status todo|doing|review|done, who, estimate, due YYYY-MM-DD, tags, url: a Jira/Linear/GitHub issue link; GitHub issues fill themselves in), bar (a Gantt task bar on a timeline: text, grid: the timeline, lane, start and due YYYY-MM-DD (or days), progress 0–100, who, milestone, after: bars it depends on; x and width follow the dates). Cards in a table or timeline cell line up in rows, side by side as far as the column is wide. Put any card into a timeline or table cell with grid (ref or id) plus column (1-based number, header name, or a YYYY-MM-DD date on a timeline) and lane/row (number or name); in a matrix, cell can be the quadrant name. Other types: node (a diagram block for flows and architecture: text, shape rect|round|pill|circle|diamond|cyl|hex, icon service|db|cache|queue|api|user|web|mobile|cloud|storage|fn|lock|mail|lamp|strip|psu|switch|hub|plug|none; ropes between two nodes are drawn straight with an arrow; lighting kit: lamp, strip (LED strip), psu, switch, hub (controller), plug = power strip with sockets and used/total count, watts on devices), cable (a hand-laid cable with its length: from/to cards it plugs into, points [[x,y]…] for the bends, kind ac|dc, color; lay it on a section with desk: [width_cm, depth_cm], 5 px = 1 cm), stamp (emoji, on: a card to stamp, size), comment (text: a comment pin, on: a card), sticky (text, color), text (text, style h1|h2|p|s), section (title, color; give other items "section": its ref to put them inside — the section grows to fit), link (a rope from "from" to "to", optional label and color), web (url: a link card with preview; YouTube shows the video thumbnail), image (url: an https picture, e.g. a screenshot or reference found with another tool; w sets its width, the height follows the picture). Leave x/y out to let the board lay items out in a tidy grid (inside their section if given). Use "ref" to name a new item so links and "section" can point at it in the same call; existing ids work too.',
+    description: 'Add items to a board in one go. Everyone watching the board sees Claude\'s cursor place them one by one. Planning types: timeline (title, unit day|week|sprint|month, start YYYY-MM-DD, columns: a count or a list of names, sprint_days, first_sprint, lanes: team or stream names), table (title, columns, rows; matrix: true with cells: the 4 quadrant names and axes [x, y] makes a 2×2 prioritisation matrix), task (text, status todo|doing|review|done, who, estimate, due YYYY-MM-DD, tags, url: a Jira/Linear/GitHub issue link; GitHub issues fill themselves in), bar (a Gantt task bar on a timeline: text, grid: the timeline, lane, start and due YYYY-MM-DD (or days), progress 0–100, who, milestone, after: bars it depends on; x and width follow the dates). Cards in a table or timeline cell line up in rows, side by side as far as the column is wide. Put any card into a timeline or table cell with grid (ref or id) plus column (1-based number, header name, or a YYYY-MM-DD date on a timeline) and lane/row (number or name); in a matrix, cell can be the quadrant name. Other types: node (a diagram block for flows and architecture: text, shape rect|round|pill|circle|diamond|cyl|hex, icon ' + Flow.ICONS.join('|') + '; ropes between two nodes are drawn as right-angle wires with an arrow, routed around other blocks), stamp (emoji, on: a card to stamp, size), comment (text: a comment pin, on: a card), sticky (text, color), text (text, style h1|h2|p|s), section (title, color; give other items "section": its ref to put them inside — the section grows to fit), link (a rope from "from" to "to", optional label and color), web (url: a link card with preview; YouTube shows the video thumbnail), image (url: an https picture, e.g. a screenshot or reference found with another tool; w sets its width, the height follows the picture). Leave x/y out to let the board lay items out in a tidy grid (inside their section if given). Use "ref" to name a new item so links and "section" can point at it in the same call; existing ids work too.',
     inputSchema: {
       type: 'object', required: ['items'],
       properties: {
@@ -1135,12 +1160,7 @@ const TOOLS = [
           items: {
             type: 'object', required: ['type'],
             properties: {
-              type: { type: 'string', enum: ['sticky', 'text', 'section', 'link', 'web', 'image', 'stamp', 'comment', 'node', 'timeline', 'table', 'task', 'bar', 'cable'] },
-              desk: { type: 'array', items: { type: 'number' }, description: 'Section: make it a desk/tabletop in real size [width_cm, depth_cm] (5 board px per cm), to lay cables on.' },
-              sockets: { type: 'number', description: 'Node with icon plug (power strip): number of sockets (default 6). The strip shows used/total, counting cards tied to it by a cable or rope.' },
-              watts: { type: 'number', description: 'Node: power draw in W (a power strip sums the watts of what is plugged in).' },
-              points: { type: 'array', items: { type: 'array', items: { type: 'number' } }, description: 'Cable: bend points [[x, y], …] in board px (5 px = 1 cm). With from/to, the card centres are added as the ends.' },
-              kind: { type: 'string', enum: ['ac', 'dc'], description: 'Cable: ac = 230 V power (thick), dc = low-voltage / signal (thin).' },
+              type: { type: 'string', enum: ['sticky', 'text', 'section', 'link', 'web', 'image', 'stamp', 'comment', 'node', 'timeline', 'table', 'task', 'bar'] },
               progress: { type: 'number', description: 'Bar: percent done, 0–100.' },
               days: { type: 'number', description: 'Bar: length in days when due is left out (default 5).' },
               milestone: { type: 'boolean', description: 'Bar: a milestone, one date shown as a diamond.' },
@@ -1194,14 +1214,29 @@ const TOOLS = [
     inputSchema: { type: 'object', required: ['changes'], properties: { board: boardArg, changes: { type: 'array', minItems: 1, maxItems: 200, items: { type: 'object', required: ['id'], properties: { id: { type: 'string' }, text: { type: 'string' },
       status: { type: 'string', enum: ['todo', 'doing', 'review', 'done'] }, who: { type: 'string' }, progress: { type: 'number' }, milestone: { type: 'boolean' }, days: { type: 'number' }, track: { type: 'number' }, estimate: { type: 'string' }, due: { type: 'string', description: 'YYYY-MM-DD, or "" to clear.' }, tags: { type: 'array', items: { type: 'string' } }, url: { type: 'string', description: 'Task: tracker issue link, or "" to unlink.' },
       unit: { type: 'string', enum: ['day', 'week', 'sprint', 'month'] }, start: { type: 'string' }, columns: { anyOf: [{ type: 'number' }, { type: 'array', items: { type: 'string' } }] }, sprint_days: { type: 'number' }, first_sprint: { type: 'number' }, lanes: { type: 'array', items: { type: 'string' } }, rows: { type: 'array', items: { type: 'string' } }, cells: { type: 'array', items: { type: 'string' } }, axes: { type: 'array', items: { type: 'string' } }, tints: { type: 'array', items: { type: 'string' } }, matrix: { type: 'boolean' },
-      grid: { type: 'string', description: 'Timeline/table id to move the card into, or "" to take it out.' }, column: { anyOf: [{ type: 'number' }, { type: 'string' }] }, lane: { anyOf: [{ type: 'number' }, { type: 'string' }] }, row: { anyOf: [{ type: 'number' }, { type: 'string' }] }, cell: { type: 'string' }, shape: { type: 'string', enum: Flow.SHAPES }, icon: { type: 'string', enum: Flow.ICONS }, sockets: { type: 'number' }, watts: { type: 'number' }, kind: { type: 'string', enum: ['ac', 'dc'] }, arrow: { type: 'boolean' }, dash: { type: 'boolean' }, thick: { type: 'boolean' }, title: { type: 'string' }, color: { type: 'string' }, style: { type: 'string', enum: TEXT_STYLES }, label: { type: 'string' }, section: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } } } } } },
+      grid: { type: 'string', description: 'Timeline/table id to move the card into, or "" to take it out.' }, column: { anyOf: [{ type: 'number' }, { type: 'string' }] }, lane: { anyOf: [{ type: 'number' }, { type: 'string' }] }, row: { anyOf: [{ type: 'number' }, { type: 'string' }] }, cell: { type: 'string' }, shape: { type: 'string', enum: Flow.SHAPES }, icon: { type: 'string', enum: Flow.ICONS }, arrow: { type: 'boolean' }, dash: { type: 'boolean' }, thick: { type: 'boolean' }, title: { type: 'string' }, color: { type: 'string' }, style: { type: 'string', enum: TEXT_STYLES }, label: { type: 'string' }, section: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' } } } } } },
   },
   {
     name: 'add_mermaid',
     description: 'Draw a Mermaid flowchart (flowchart/graph TD|LR|BT|RL) on the board as real, editable diagram nodes, sections (from subgraphs) and arrows, laid out automatically. Supports [rect], (round), ([pill]), ((circle)), {diamond}, [(database)], {{hex}}, A@{ shape: cyl, label: "x", icon: queue }, -->, ---, -.->, ==>, |labels| and -- labels -->, A & B --> C. Icons are guessed from node text (Postgres → db, Redis → cache, Kafka → queue, API → api, User → user…). Placed to the right of existing content unless x/y are given.',
     inputSchema: { type: 'object', required: ['code'], properties: { board: boardArg, code: { type: 'string', description: 'Mermaid flowchart text.' }, x: { type: 'number', description: 'Top-left x (optional).' }, y: { type: 'number', description: 'Top-left y (optional).' } } },
   },
-  { name: 'delete_items', description: 'Delete items by id. Ropes attached to deleted cards go too. Deleting a section keeps its cards.', inputSchema: { type: 'object', required: ['ids'], properties: { board: boardArg, ids: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 500 } } } },
+  { name: 'delete_items', description: 'Delete items by id (people on the board see Claude select them first). Ropes attached to deleted cards go too, and so do stamps and comment pins on them. A deleted section, timeline or table keeps its cards unless with_contents is true (then everything inside goes too, like deleting it in the app).', inputSchema: { type: 'object', required: ['ids'], properties: { board: boardArg, ids: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 500 }, with_contents: { type: 'boolean', description: 'Also delete what lies inside deleted sections, timelines and tables (default false).' } } } },
+  {
+    name: 'arrange',
+    description: 'Align, distribute or tidy cards, like «Вирівняти й розподілити» in the app: left, hcenter, right, top, vmiddle, bottom line them up on the edge or centre of their bounding box; hdist / vdist space 3+ cards evenly; tidy puts them into a neat grid with 24 px gaps (columns: force the number of columns). Sections, timelines and tables move with what is inside them; cards inside a timeline or table cell, task bars, stamps and pins are skipped.',
+    inputSchema: { type: 'object', required: ['ids', 'action'], properties: { board: boardArg, ids: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 300 }, action: { type: 'string', enum: ['left', 'hcenter', 'right', 'top', 'vmiddle', 'bottom', 'hdist', 'vdist', 'tidy'] }, columns: { type: 'number', description: 'tidy: number of columns (default: picked from the shape of the group).' } } },
+  },
+  {
+    name: 'history',
+    description: 'The board\'s version history (needs supabase/history.sql). list: the latest changes, newest first (id, when, who, add|edit|move|del, item type and label; before: an id to page back). restore: put the whole board back the way it was right after change "id" (items added since are deleted, changed ones get their old state back; one step, itself recorded in the history, so it can be undone by restoring again).',
+    inputSchema: { type: 'object', required: ['action'], properties: { board: boardArg, action: { type: 'string', enum: ['list', 'restore'] }, id: { type: 'number', description: 'restore: the change id from list.' }, before: { type: 'number', description: 'list: only changes older than this id.' }, limit: { type: 'number', description: 'list: how many (1–200, default 50).' } } },
+  },
+  {
+    name: 'say',
+    description: 'Say something on the board, in a speech bubble at Claude\'s cursor that everyone there sees live (like cursor chat in the app). Use it to explain what you are doing, ask the people watching, or point at a card (on: its id).',
+    inputSchema: { type: 'object', required: ['text'], properties: { board: boardArg, text: { type: 'string', description: 'Up to 140 characters.' }, on: { type: 'string', description: 'Id of a card to fly to and point at.' } } },
+  },
   { name: 'create_board', description: 'Create a new empty board and return its id.', inputSchema: { type: 'object', required: ['title'], properties: { title: { type: 'string' } } } },
   {
     name: 'add_template',
@@ -1258,6 +1293,8 @@ async function callTool(name, a, scope) {
   }
   if (name === 'get_board') {
     const [all, r] = await Promise.all([loadItems(board), retroState(board)]);
+    const bb = bbox(all.filter((i) => i.type !== 'link'));
+    await announce(board, scope, { op: 'read', tool: name, say: 'Роздивляюся дошку 👀', at: bb ? { id: '', x: bb.x1, y: bb.y1, w: bb.x2 - bb.x1, h: bb.y2 - bb.y1, type: 'board' } : null });
     const back = (i) => (i.type === 'section' || isGrid(i) ? -1 : 0);
     const out = { board, count: all.length, items: all.sort((p, q) => back(p) - back(q) || p.y - q.y || p.x - q.x).map((i) => summary(i, all, r)) };
     if (r.hide.on || r.vote.st !== 'idle') out.retro = { hidden_writing: r.hide.on, voting: r.vote.st, votes_per_person: r.vote.n, voters: r.voters };
@@ -1271,7 +1308,10 @@ async function callTool(name, a, scope) {
     else if (a.action === 'pause') { if (!cur.run) throw new Error('The timer is not running'); next = { dur: cur.dur, left: Math.max(0, left) }; }
     else if (a.action === 'resume') { if (cur.left == null) throw new Error('The timer is not paused'); next = { dur: cur.dur, run: true, end: Date.now() + cur.left }; }
     else if (a.action === 'reset') next = { dur: cur.dur };
-    if (next) await putDocs([{ path: timerPath(board), data: { ...next, by: BY, at: Date.now() } }]);
+    if (next) {
+      await announce(board, scope, { op: 'misc', tool: name, say: { start: `Ставлю таймер на ${Math.round(next.dur / 60000) || 1} хв ⏱️`, pause: 'Пауза ⏸️', resume: 'Поїхали далі ▶️', reset: 'Скидаю таймер 🔄' }[a.action] });
+      await putDocs([{ path: timerPath(board), data: { ...next, by: BY, at: Date.now() } }]);
+    }
     const s = next || cur, l = s.run ? s.end - Date.now() : s.left != null ? s.left : s.dur;
     return { state: s.run ? (l > 0 ? 'running' : 'finished') : s.left != null ? 'paused' : 'ready', secondsLeft: Math.max(0, Math.round(l / 1000)), minutes: s.dur / 60000 };
   }
@@ -1292,6 +1332,8 @@ async function callTool(name, a, scope) {
     const nb = bbox(list.filter((i) => i.type !== 'link')), b0 = bbox(all.filter((i) => i.type !== 'link' && i.type !== 'comment'));
     const ox = num(a.x) ?? (b0 ? b0.x2 + 200 : 0), oy = num(a.y) ?? (b0 ? b0.y1 + 60 : 0);
     for (const it of list) { if (it.type !== 'link') { it.x += ox - nb.x1; it.y += oy - nb.y1; } it.z = ++z; }
+    const tpl = Plan.TEMPLATES.find((t) => t[0] === key);
+    await announce(board, scope, { op: 'add', tool: name, say: `Ставлю шаблон «${tpl[1]}» 🧱`, ids: list.map((i) => i.id), box: list.filter((i) => i.type !== 'link') });
     await save(board, list);
     return { added: list.map((i) => summary(i, list)), hint: 'Add cards into it with add_items: { type: "sticky" | "task", text, grid: "<id>", column: <number, name or date>, lane: <number or name> }. On a timeline, add Gantt bars with { type: "bar", text, grid, lane, start, due, progress, after: [refs or ids] }.' };
   }
@@ -1300,11 +1342,13 @@ async function callTool(name, a, scope) {
     const r = await retroState(board);
     if (a.action === 'on') {
       if (r.hide.on) return { hidden_writing: true, note: 'Already on' };
+      await announce(board, scope, { op: 'misc', tool: name, say: 'Пишемо наосліп: ніхто не підглядає 🙈' });
       await putDocs([{ path: bdoc(board, 'mode/hide'), data: { on: true, s: uid(), by: BY, at: Date.now() } }]);
       return { hidden_writing: true, note: 'New stickies, text and tasks are now visible only to their authors until revealed.' };
     }
     if (a.action === 'off') {
       const n = all.filter((i) => isHidden(i, r)).length;
+      await announce(board, scope, { op: 'misc', tool: name, say: 'Відкриваю всі картки 👀' });
       await putDocs([{ path: bdoc(board, 'mode/hide'), data: { on: false, s: r.hide.s || '', by: BY, at: Date.now() } }]);
       return { hidden_writing: false, revealed: n };
     }
@@ -1316,18 +1360,21 @@ async function callTool(name, a, scope) {
     const put = (d) => putDocs([{ path: bdoc(board, 'mode/vote'), data: { ...d, by: BY, at: Date.now() } }]);
     if (a.action === 'start') {
       const n = clampN(a.votes_per_person, 1, 20, 3);
+      await announce(board, scope, { op: 'misc', tool: name, say: `Голосуємо! У кожного ${many(n, 'голос', 'голоси', 'голосів')} 🗳️` });
       await put({ st: 'live', s: uid(), n, show: a.show_others === true });
       return { voting: 'live', votes_per_person: n, note: `Everyone on the board now has ${n} votes: a click on a card adds one. Call voting stop to show the results.` };
     }
     if (a.action === 'clear') { await put({ st: 'idle' }); return { voting: 'idle' }; }
     if (a.action === 'stop') {
       if (r.vote.st !== 'live') throw new Error('No vote is running');
+      await announce(board, scope, { op: 'misc', tool: name, say: 'Рахую голоси 📊' });
       const { st, ...rest } = r.vote; await put({ ...rest, st: 'results' }); r = { ...r, vote: { ...r.vote, st: 'results' } };
     }
     if (a.action === 'sort') {
       if (r.vote.st === 'idle') throw new Error('No vote results to sort by');
       const moves = Plan.sortByVotes(all, r.tally), moved = [];
       for (const m of moves) { const it = byId.get(m.id); if (it) { it.x = m.x; it.y = m.y; moved.push(it); } }
+      await announce(board, scope, { op: 'update', tool: name, say: 'Найпопулярніші — нагору 🏆', ids: moved.map((i) => i.id), box: moved });
       await save(board, moved);
       return { moved: moved.length };
     }
@@ -1337,6 +1384,8 @@ async function callTool(name, a, scope) {
 
   if (name === 'export_markdown') {
     const [r, meta] = await Promise.all([retroState(board), getDoc(board === 'main' ? 'board/meta' : 'boards/' + board)]);
+    const eb = bbox(all.filter((i) => i.type !== 'link'));
+    await announce(board, scope, { op: 'read', tool: name, say: 'Збираю все в Markdown 📝', at: eb ? { id: '', x: eb.x1, y: eb.y1, w: eb.x2 - eb.x1, h: eb.y2 - eb.y1, type: 'board' } : null });
     let list = all;
     if (Array.isArray(a.ids) && a.ids.length) {
       const ids = new Set(a.ids.map(String));
@@ -1354,6 +1403,7 @@ async function callTool(name, a, scope) {
       if (Plan.SOURCES[t.src.p] && Plan.SOURCES[t.src.p].read) { if (await pullTask(t)) updated.push(t); else failed.push({ id: t.id, url: t.src.url }); }
       else needs_agent.push({ id: t.id, tracker: t.src.p, key: t.src.key, url: t.src.url });
     }
+    if (updated.length) await announce(board, scope, { op: 'update', tool: name, say: 'Звіряю задачі з трекером 🔄', ids: updated.map((i) => i.id), box: updated });
     await save(board, updated);
     return { updated: updated.map((i) => summary(i, all)), needs_agent, failed };
   }
@@ -1387,24 +1437,8 @@ async function callTool(name, a, scope) {
         it = { id: uid(), type: 'section', x: num(spec.x) ?? 0, y: num(spec.y) ?? 0, w: num(spec.w) ?? 640, h: num(spec.h) ?? 420, color: stickyColor(spec.color) || 'gray', title: str(spec.title ?? spec.text, 120) || 'Нова секція', z: ++z, by: BY };
         if (spec.x == null || spec.y == null) { const p = slot(it.w, it.h); it.x = p.x; it.y = p.y; }
         if (spec.w != null || spec.h != null) it.autofit = false;
-        if (Array.isArray(spec.desk)) { // a desk measured in centimetres (5 board px per cm), for laying cables on
-          it.desk = true; it.autofit = false; it.w = clampN(spec.desk[0], 20, 2000, 140) * PXCM; it.h = clampN(spec.desk[1], 20, 2000, 70) * PXCM;
-          if (spec.title == null && spec.text == null) it.title = 'Стільниця';
-          if (!spec.color) it.color = 'warn';
-          if (spec.x == null || spec.y == null) { const p = slot(it.w, it.h); it.x = p.x; it.y = p.y; }
-        }
-      } else if (t === 'cable') { // a cable laid point by point; its ends can plug into cards (a power strip counts them)
-        const A = spec.from != null ? resolve(spec.from) : null, B = spec.to != null ? resolve(spec.to) : null;
-        if ((spec.from != null && (!A || !isCard(A))) || (spec.to != null && (!B || !isCard(B)))) throw new Error('cable: "from"/"to" must be cards');
-        let abs = Array.isArray(spec.points) ? spec.points.slice(0, 400).filter((p) => Array.isArray(p) && isFinite(+p[0]) && isFinite(+p[1])).map((p) => [Math.round(+p[0]), Math.round(+p[1])]) : [];
-        const mid = (c) => [Math.round(c.x + c.w / 2), Math.round(c.y + c.h / 2)];
-        if (A) abs.unshift(mid(A));
-        if (B) { const e = mid(B), l = abs[abs.length - 1]; if (abs.length === 1 && l[0] !== e[0] && l[1] !== e[1]) abs.push([e[0], l[1]]); abs.push(e); }
-        if (abs.length < 2) throw new Error('cable needs two points, or from and to');
-        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; abs.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
-        it = { id: uid(), type: 'cable', x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0), pts: abs.map(([x, y]) => [x - x0, y - y0]), color: ROPE_COLORS.includes(spec.color) ? spec.color : 'gray', kind: spec.kind === 'dc' ? 'dc' : 'ac', z: ++z, by: BY };
-        if (A) it.a = A.id; if (B) it.b = B.id;
-        const lab = str(spec.label, 60); if (lab && lab.trim()) it.label = lab.trim();
+      } else if (t === 'cable') {
+        throw new Error('The lighting kit (desks, cables) was removed from JamBoard: draw the scheme with node blocks and links instead');
       } else if (t === 'timeline' || t === 'table') {
         it = { id: uid(), type: t, x: 0, y: 0, w: 0, h: 0, color: stickyColor(spec.color) || 'gray', title: t === 'timeline' ? 'Таймлайн' : 'Таблиця', z: ++z, by: BY };
         if (t === 'timeline') Object.assign(it, { start: Plan.thisMonday(Date.now()), unit: 'week', n: 6, len: 14, k: 1, lanes: [], names: [] });
@@ -1452,8 +1486,6 @@ async function callTool(name, a, scope) {
           const icon = Flow.ICONS.includes(spec.icon) ? spec.icon : Flow.guessIcon(text, shape);
           const [w, h] = Flow.sizeOf({ text: text || 'Назва', shape, icon });
           it = { id: uid(), type: 'node', shape, icon, text, w: num(spec.w) ?? Math.round(w), h: num(spec.h) ?? Math.round(h), color: stickyColor(spec.color) || Flow.ICON_COLOR[icon] || 'gray' };
-          if (icon === 'plug') { it.sock = clampN(spec.sockets, 1, 24, 6); if (spec.w == null) it.w = Math.max(it.w, 236); if (spec.h == null) it.h = Math.max(it.h, 96); }
-          if (num(spec.watts) > 0) it.watt = Math.min(100000, num(spec.watts));
         }
         if (t === 'sticky') it = { id: uid(), type: 'sticky', w: num(spec.w) ?? 200, h: num(spec.h) ?? 200, color: stickyColor(spec.color) || 'caution', text: str(spec.text, 4000) || '' };
         if (t === 'text') it = { id: uid(), type: 'text', w: num(spec.w) ?? 360, h: 40, ts: TEXT_STYLES.includes(spec.style) ? spec.style : 'p', text: str(spec.text, 4000) || '' };
@@ -1523,12 +1555,14 @@ async function callTool(name, a, scope) {
     for (const g of touchedGrids) for (const m of relayout(g, everything)) if (!made.includes(m) && !extra.includes(m)) extra.push(m);
     for (const sec of touched) if (refit(sec, everything) && !made.includes(sec)) extra.push(sec);
     for (const sec of made.filter((i) => i.type === 'section')) refit(sec, everything);
+    const shown = made.filter((i) => i.type !== 'link');
+    await announce(board, scope, { op: 'add', tool: name, say: shown.length ? `Додаю ${cards(shown.length)} ✨` : 'Тягну мотузки 🪢', ids: made.concat(extra).map((i) => i.id), box: shown, pre: extra.map((i) => i.id) });
     await save(board, made.concat(extra));
     return { added: made.map((i) => ({ id: i.id, type: i.type, ref: [...refs].find(([, v]) => v === i)?.[0] })) };
   }
 
   if (name === 'update_items') {
-    const changed = new Set(), touched = new Set(), grids = new Set();
+    const changed = new Set(), touched = new Set(), grids = new Set(), asked = [];
     for (const c of (a.changes || []).slice(0, 200)) {
       const it = byId.get(String(c.id)); if (!it) throw new Error('No item ' + c.id);
       const was = ownerOf(it, all), ox = it.x, oy = it.y, ow = it.w, oh = it.h;
@@ -1565,10 +1599,7 @@ async function callTool(name, a, scope) {
           const home = geoSec(it, all); it.sec = home ? home.id : null;
         }
       }
-      if (c.sockets != null && it.type === 'node' && it.icon === 'plug') it.sock = clampN(c.sockets, 1, 24, it.sock || 6);
-      if (c.watts != null && it.type === 'node') { const w = num(c.watts); if (w > 0) it.watt = Math.min(100000, w); else delete it.watt; }
-      if (c.kind != null && it.type === 'cable') it.kind = c.kind === 'dc' ? 'dc' : 'ac';
-      if (c.color != null && it.type === 'cable' && ROPE_COLORS.includes(c.color)) it.color = c.color;
+      if (c.color != null && it.type === 'cable' && ROPE_COLORS.includes(c.color)) it.color = c.color; // old lighting cables still on some boards
       if (c.label != null && it.type === 'link') { const l = String(c.label).trim().slice(0, 60); if (l) it.label = l; else delete it.label; }
       if (c.style != null && it.type === 'text' && TEXT_STYLES.includes(c.style)) it.ts = c.style;
       if (c.color != null) {
@@ -1592,11 +1623,12 @@ async function callTool(name, a, scope) {
       if (it.type === 'section' && (it.x !== ox || it.y !== oy)) { // a moved section takes its cards along
         for (const m of all) if (ownerOf(m, all) === it || (m.type !== 'link' && m.type !== 'section' && !isCard(m) && centerIn({ ...m, x: m.x, y: m.y }, { x: ox, y: oy, w: it.w, h: it.h }))) { m.x += it.x - ox; m.y += it.y - oy; changed.add(m); }
       }
-      changed.add(it);
+      changed.add(it); if (!asked.includes(it)) asked.push(it);
       const now = ownerOf(it, all); if (was) touched.add(was); if (now) touched.add(now);
     }
     for (const g of grids) relayout(g, all).forEach((m) => changed.add(m));
     for (const s of touched) if (refit(s, all)) changed.add(s);
+    await announce(board, scope, { op: 'update', tool: name, say: `Підправляю ${cards(asked.length)} ✏️`, ids: [...changed].map((i) => i.id), box: asked.filter((i) => i.type !== 'link') });
     await save(board, [...changed]);
     return { updated: [...changed].map((i) => i.id) };
   }
@@ -1608,20 +1640,117 @@ async function callTool(name, a, scope) {
     const b0 = bbox(all.filter((i) => i.type !== 'link' && i.type !== 'comment'));
     const ox = num(a.x) ?? (b0 ? b0.x2 + 200 : 0), oy = num(a.y) ?? (b0 ? b0.y1 : 0);
     probe.items.forEach((it) => { if (it.type !== 'link') { it.x += ox - nb.x1; it.y += oy - nb.y1; } it.z = ++z; });
+    await announce(board, scope, { op: 'add', tool: name, say: 'Малюю схему 🧩', ids: probe.items.map((i) => i.id), box: probe.items.filter((i) => i.type !== 'link') });
     await save(board, probe.items);
     return { nodes: probe.nodes, links: probe.links, sections: probe.sections, ids: probe.items.map((i) => ({ id: i.id, type: i.type, text: i.text || i.title || i.label || undefined })) };
   }
 
   if (name === 'delete_items') {
     const ids = new Set((a.ids || []).map(String).filter((id) => byId.has(id)));
+    if (a.with_contents === true) for (const c of all.filter((i) => ids.has(i.id))) { // what lies inside a deleted container goes with it, as in the app
+      if (c.type === 'section') for (const m of all) if (m !== c && (ownerOf(m, all) === c || (m.type === 'section' && m.w * m.h < c.w * c.h && m.x >= c.x && m.y >= c.y && m.x + m.w <= c.x + c.w && m.y + m.h <= c.y + c.h))) ids.add(m.id);
+      if (isGrid(c)) gridMembers(c, all).forEach((m) => ids.add(m.id));
+    }
+    for (const i of all) if ((i.type === 'stamp' || i.type === 'comment') && all.some((c) => ids.has(c.id) && isCard(c) && centerIn(i, c))) ids.add(i.id); // stamps and pins on a deleted card
     for (const i of all) if (i.type === 'link' && (ids.has(i.a) || ids.has(i.b))) ids.add(i.id);
+    if (!ids.size) throw new Error('None of these ids are on the board');
+    const doomed = all.filter((i) => ids.has(i.id) && i.type !== 'link');
     const freed = all.filter((i) => isCard(i) && !ids.has(i.id) && ((i.sec && ids.has(i.sec)) || (i.grid && ids.has(i.grid)))).map((i) => { if (i.sec && ids.has(i.sec)) i.sec = null; if (i.grid && ids.has(i.grid)) { delete i.grid; delete i.cell; } return i; });
     const owners = new Set(all.filter((i) => ids.has(i.id)).map((i) => ownerOf(i, all)).filter((s) => s && !ids.has(s.id)));
     const rest = all.filter((i) => !ids.has(i.id)), refitted = [...owners].filter((s) => refit(s, rest));
+    await announce(board, scope, { op: 'delete', tool: name, say: `Прибираю ${cards(doomed.length || ids.size)} 🧹`, ids: [...ids, ...freed.map((i) => i.id), ...refitted.map((i) => i.id)], box: doomed });
     await delDocs([...ids].map((id) => itemsColl(board) + '/' + id));
     await coverStale(board);
     if (freed.length || refitted.length) await save(board, [...new Set([...freed, ...refitted])]);
     return { deleted: [...ids] };
+  }
+
+  if (name === 'say') {
+    const text = String(a.text || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 140);
+    if (!text) throw new Error('say needs text');
+    const on = a.on != null ? byId.get(String(a.on)) : null;
+    if (a.on != null && !on) throw new Error('No item ' + a.on);
+    await announce(board, scope, { op: 'say', tool: name, say: text, at: on && on.type !== 'link' ? on : null });
+    return { said: text, note: 'Shown at Claude\'s cursor to everyone on the board for a few seconds.' };
+  }
+
+  if (name === 'arrange') { // the same rules as arrange() in index.html
+    const want = new Set((a.ids || []).map(String));
+    const isMark = (i) => i.type === 'stamp' || i.type === 'comment';
+    const us = all.filter((i) => want.has(i.id) && i.type !== 'link' && i.type !== 'cable' && !isMark(i) && !isBar(i) && !(i.grid && byId.has(i.grid)));
+    if (us.length < 2) throw new Error('arrange needs at least two free cards, sections, timelines or tables (cards inside a grid cell, bars, stamps and pins are skipped)');
+    const b = bbox(us), to = new Map(), put = (u, x, y) => to.set(u.id, { x: Math.round(x), y: Math.round(y) });
+    const k = a.action;
+    if (k === 'left') us.forEach((u) => put(u, b.x1, u.y));
+    else if (k === 'right') us.forEach((u) => put(u, b.x2 - u.w, u.y));
+    else if (k === 'hcenter') us.forEach((u) => put(u, (b.x1 + b.x2 - u.w) / 2, u.y));
+    else if (k === 'top') us.forEach((u) => put(u, u.x, b.y1));
+    else if (k === 'bottom') us.forEach((u) => put(u, u.x, b.y2 - u.h));
+    else if (k === 'vmiddle') us.forEach((u) => put(u, u.x, (b.y1 + b.y2 - u.h) / 2));
+    else if (k === 'hdist' || k === 'vdist') {
+      if (us.length < 3) throw new Error('hdist / vdist need at least three cards');
+      const X = k === 'hdist', P = X ? 'x' : 'y', S = X ? 'w' : 'h';
+      const list = [...us].sort((p, q) => (p[P] + p[S] / 2) - (q[P] + q[S] / 2)), n = list.length;
+      const first = list[0], last = list[n - 1], sum = list.reduce((t, u) => t + u[S], 0);
+      const gap = (last[P] + last[S] - first[P] - sum) / (n - 1);
+      if (gap >= 0) { let at = first[P]; list.forEach((u) => { put(u, X ? at : u.x, X ? u.y : at); at += u[S] + gap; }); }
+      else { const c0 = first[P] + first[S] / 2, step = (last[P] + last[S] / 2 - c0) / (n - 1); list.forEach((u, i) => { const v = c0 + step * i - u[S] / 2; put(u, X ? v : u.x, X ? u.y : v); }); }
+    } else if (k === 'tidy') {
+      const n = us.length, mw = Math.max(...us.map((u) => u.w)), mh = Math.max(...us.map((u) => u.h)), bw = b.x2 - b.x1, bh = b.y2 - b.y1;
+      const cols = num(a.columns) > 0 ? Math.min(n, num(a.columns)) : bh < mh * 1.5 ? n : bw < mw * 1.5 ? 1 : Math.max(1, Math.min(n, Math.round(Math.sqrt(n * (bw / bh) * (mh / mw)))));
+      const list = [...us].sort((p, q) => (p.y + p.h / 2) - (q.y + q.h / 2)), rows = [];
+      for (let i = 0; i < n; i += cols) rows.push(list.slice(i, i + cols).sort((p, q) => p.x - q.x));
+      const gap = 24, cw = [], rh = rows.map((r) => Math.max(...r.map((u) => u.h)));
+      rows.forEach((r) => r.forEach((u, i) => { cw[i] = Math.max(cw[i] || 0, u.w); }));
+      let y = b.y1;
+      rows.forEach((r, ri) => { let x = b.x1; r.forEach((u, i) => { put(u, x, y); x += cw[i] + gap; }); y += rh[ri] + gap; });
+    } else throw new Error('action: left, hcenter, right, top, vmiddle, bottom, hdist, vdist or tidy');
+    const moved = us.filter((u) => { const p = to.get(u.id); return p && (p.x !== u.x || p.y !== u.y); });
+    if (!moved.length) return { moved: [], note: 'Already aligned' };
+    const shift = new Map(), owners = new Set(); // the unit, what is inside it, and stamps or pins on it
+    for (const u of moved) {
+      const p = to.get(u.id), dx = p.x - u.x, dy = p.y - u.y, grp = [u];
+      if (u.type === 'section') grp.push(...all.filter((m) => m !== u && ownerOf(m, all) === u));
+      if (isGrid(u)) grp.push(...gridMembers(u, all));
+      const carriers = grp.filter(isCard);
+      for (const m of all) if (isMark(m) && carriers.some((c) => centerIn(m, c))) grp.push(m);
+      for (const m of grp) if (!shift.has(m.id)) shift.set(m.id, [m, dx, dy]);
+      const was = ownerOf(u, all); if (was) owners.add(was);
+    }
+    for (const [, [m, dx, dy]] of shift) { m.x += dx; m.y += dy; }
+    for (const u of moved) if (isCard(u)) { // a card may now sit in another section
+      let best = null; for (const sct of all) if (sct.type === 'section' && !shift.has(sct.id) && centerIn(u, sct) && (!best || sct.w * sct.h < best.w * best.h)) best = sct;
+      u.sec = best ? best.id : null; if (best) owners.add(best);
+    }
+    const list = [...shift.values()].map(([m]) => m);
+    for (const sct of owners) if (!shift.has(sct.id) && refit(sct, all)) list.push(sct);
+    await announce(board, scope, { op: 'update', tool: name, say: k === 'tidy' ? 'Наводжу лад 🧺' : k.endsWith('dist') ? 'Рівняю відстані 📏' : 'Вирівнюю 📐', ids: list.map((i) => i.id), box: moved });
+    await save(board, list);
+    return { moved: moved.map((u) => ({ id: u.id, x: u.x, y: u.y })), carried: list.length - moved.length };
+  }
+
+  if (name === 'history') {
+    const rpc = (fn, args) => rest('rpc/' + fn, { method: 'POST', body: JSON.stringify(args) }).catch((e) => {
+      if (/PGRST202|could not find the function/i.test(String(e && e.message))) throw new Error('Version history is not set up yet: run supabase/history.sql in the Supabase SQL Editor');
+      throw e;
+    });
+    if (a.action === 'restore') {
+      const id = num(a.id); if (!id) throw new Error('restore needs the id of a change from history list');
+      const rows = (await rpc('jb_at', { p_bid: board, p_id: id })) || [];
+      if (!rows.length) throw new Error('No such version of this board');
+      const then = new Map(rows.map((r) => [r.path.slice(r.path.lastIndexOf('/') + 1), r.data]));
+      const same = (p, q) => { const o = (d) => JSON.stringify(Object.keys(d).filter((k) => k !== 'rev' && d[k] != null).sort().map((k) => [k, d[k]])); return o(p) === o(q); };
+      const put = [], del = [];
+      for (const [iid, d] of then) { const cur = byId.get(iid); if (!cur || !same(strip(cur), d)) put.push({ ...d, id: iid }); }
+      for (const i of all) if (!then.has(i.id)) del.push(i);
+      if (!put.length && !del.length) return { restored: id, note: 'The board already looks like that' };
+      await announce(board, scope, { op: 'update', tool: name, say: 'Повертаю дошку в минуле ⏪', ids: [...put, ...del].map((i) => i.id), box: [...put, ...del].filter((i) => i.type !== 'link' && isFinite(i.x)) });
+      await save(board, put);
+      if (del.length) { await delDocs(del.map((i) => itemsColl(board) + '/' + i.id)); await coverStale(board); }
+      return { restored: id, changed: put.length, deleted: del.length };
+    }
+    const rows = (await rpc('jb_history', { p_bid: board, p_before: num(a.before) || null, p_limit: clampN(a.limit, 1, 200, 50) })) || [];
+    return { changes: rows.map((r) => ({ id: r.id, at: r.at, who: r.who && (r.who.n || (r.who.seed ? 'start' : null)) || '?', op: r.op, type: r.type, label: r.label || undefined, item: r.path.slice(r.path.lastIndexOf('/') + 1) })), more: rows.length ? 'Pass before: ' + rows[rows.length - 1].id + ' for older changes' : undefined };
   }
   throw new Error('Unknown tool ' + name);
 }
@@ -1637,7 +1766,7 @@ async function handleRpc(m, scope) {
   switch (m.method) {
     case 'initialize': {
       const want = m.params && m.params.protocolVersion;
-      return reply({ protocolVersion: PROTOCOLS.includes(want) ? want : PROTOCOLS[0], capabilities: { tools: {} }, serverInfo: { name: 'jamboard', version: '1.1.0' }, instructions: 'JamBoard is a shared whiteboard. Read a board with get_board before editing it. Prefer add_items with refs to build sections, stickies and ropes in one call; leave x/y out for automatic layout. Pictures found with other tools (design references, screenshots) go on the board as image items with their https url.' + (scope ? ' This connection reaches only the boards its owner shared with it (list_boards).' : '') });
+      return reply({ protocolVersion: PROTOCOLS.includes(want) ? want : PROTOCOLS[0], capabilities: { tools: {} }, serverInfo: { name: 'jamboard', version: '1.2.0' }, instructions: 'JamBoard is a shared whiteboard. Read a board with get_board before editing it. Prefer add_items with refs to build sections, stickies and ropes in one call; leave x/y out for automatic layout. Pictures found with other tools (design references, screenshots) go on the board as image items with their https url. People on the board watch you work live (your cursor, cards appearing): use say to tell them what you are doing.' + (scope ? ' This connection reaches only the boards its owner shared with it (list_boards).' : '') });
     }
     case 'ping': return reply({});
     case 'tools/list': return reply({ tools: TOOLS });
