@@ -1,1 +1,3 @@
-tools/perf/res-*.json
+.env
+.env.*
+.DS_Store
